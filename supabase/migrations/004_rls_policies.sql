@@ -21,12 +21,12 @@ ALTER TABLE lampiran_tindak_lanjut ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifikasi ENABLE ROW LEVEL SECURITY;
 
 -- Helper: check if user has a role
-CREATE OR REPLACE FUNCTION auth.has_role(required_role user_role)
+CREATE OR REPLACE FUNCTION public.has_role(required_role user_role)
 RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
     SELECT 1 FROM public.profiles
-    WHERE id = auth.uid() AND role >= required_role::text::user_role
+    WHERE id = auth.uid() AND role = required_role
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

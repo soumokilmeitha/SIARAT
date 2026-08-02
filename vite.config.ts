@@ -16,12 +16,13 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          charts: ['recharts'],
-          xlsx: ['xlsx'],
-          pdf: ['jspdf', 'jspdf-autotable'],
-          fullcalendar: ['@fullcalendar/react', '@fullcalendar/daygrid', '@fullcalendar/timegrid', '@fullcalendar/interaction'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('react') || id.includes('react-router')) return 'vendor'
+          if (id.includes('recharts')) return 'charts'
+          if (id.includes('xlsx')) return 'xlsx'
+          if (id.includes('jspdf')) return 'pdf'
+          if (id.includes('@fullcalendar')) return 'fullcalendar'
         },
       },
     },
