@@ -27,3 +27,5 @@ screenshots
 *.sw?
 
 .vercel
+.env*
+supabase/.temp
