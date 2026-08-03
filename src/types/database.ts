@@ -87,7 +87,9 @@ export interface Rapat {
 export interface PesertaRapat {
   id: string
   rapat_id: string
-  profile_id: string
+  profile_id?: string | null
+  nama?: string | null
+  jabatan?: string | null
   status_hadir: 'hadir' | 'tidak_hadir' | 'izin'
   created_at: string
   profile?: Profile | null

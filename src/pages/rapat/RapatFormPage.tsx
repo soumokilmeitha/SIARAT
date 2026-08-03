@@ -3,11 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { Save, ArrowLeft, Users, X } from 'lucide-react'
+import { Save, ArrowLeft, Users } from 'lucide-react'
 import { rapatSchema, RapatForm } from '@/lib/validators'
 import { useRapatById, useCreateRapat, useUpdateRapat, usePesertaRapat } from '@/hooks/queries/useRapat'
 import { useKategoriRapat } from '@/hooks/queries/useMasterData'
 import { useUsers } from '@/hooks/queries/useUser'
+import { PesertaRapatInput, PesertaItem } from '@/components/rapat/PesertaRapatInput'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,7 +32,7 @@ export default function RapatFormPage() {
   const { data: kategori } = useKategoriRapat()
   const { data: users } = useUsers({ limit: 100 })
   const { data: pesertaData } = usePesertaRapat(id || '')
-  const [selectedPeserta, setSelectedPeserta] = useState<string[]>([])
+  const [pesertaList, setPesertaList] = useState<PesertaItem[]>([])
 
   const { register, handleSubmit, formState: { errors }, reset } = useForm<RapatForm>({
     resolver: zodResolver(rapatSchema),
@@ -61,13 +62,19 @@ export default function RapatFormPage() {
 
   useEffect(() => {
     if (pesertaData) {
-      setSelectedPeserta(pesertaData.map((p: any) => p.profile_id))
+      setPesertaList(
+        pesertaData.map((p: any) => ({
+          profile_id: p.profile_id || null,
+          nama: p.nama || p.profile?.nama || '',
+          jabatan: p.jabatan || p.profile?.jabatan?.nama || null,
+        }))
+      )
     }
   }, [pesertaData])
 
   const onSubmit = async (data: RapatForm) => {
     try {
-      const payload = { ...data, peserta: selectedPeserta, jam_selesai: data.jam_selesai || null }
+      const payload = { ...data, peserta: pesertaList, jam_selesai: data.jam_selesai || null }
       if (isEdit && id) {
         await updateRapat.mutateAsync({ id, data: payload })
       } else {
@@ -206,41 +213,11 @@ export default function RapatFormPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {selectedPeserta.length > 0 && (
-              <div className="mb-3 flex flex-wrap gap-1">
-                {selectedPeserta.map((pid) => {
-                  const user = (users?.data || []).find((u: any) => u.id === pid)
-                  return (
-                    <span key={pid} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-xs">
-                      {user?.nama || pid}
-                      <button type="button" onClick={() => setSelectedPeserta((prev) => prev.filter((p) => p !== pid))} aria-label={`Hapus peserta ${user?.nama || pid}`}>
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  )
-                })}
-              </div>
-            )}
-            <div className="max-h-48 overflow-y-auto space-y-1">
-              {(users?.data || []).map((u: any) => (
-                <label key={u.id} className="flex items-center gap-2 rounded px-2 py-1 hover:bg-muted cursor-pointer text-sm">
-                  <input
-                    type="checkbox"
-                    checked={selectedPeserta.includes(u.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedPeserta((prev) => [...prev, u.id])
-                      } else {
-                        setSelectedPeserta((prev) => prev.filter((p) => p !== u.id))
-                      }
-                    }}
-                    className="h-4 w-4 accent-primary"
-                  />
-                  <span>{u.nama}</span>
-                  <span className="text-xs text-muted-foreground ml-auto">{u.email}</span>
-                </label>
-              ))}
-            </div>
+            <PesertaRapatInput
+              value={pesertaList}
+              onChange={setPesertaList}
+              users={users?.data || []}
+            />
           </CardContent>
         </Card>
 

@@ -391,19 +391,27 @@ export default function RapatDetailPage() {
               <p className="text-sm text-muted-foreground text-center py-4">Belum ada peserta</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {peserta.map((p: any) => (
-                  <div key={p.id} className="flex items-center gap-3 rounded-md border p-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="text-xs font-medium text-primary">
-                        {p.profile?.nama?.charAt(0) || '?'}
+                {peserta.map((p: any) => {
+                  const nama = p.nama || p.profile?.nama || 'Peserta'
+                  return (
+                    <div key={p.id} className="flex items-center gap-3 rounded-md border p-3">
+                      <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span className="text-xs font-medium text-primary">
+                          {nama.charAt(0)}
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{nama}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {p.jabatan || p.profile?.jabatan?.nama || <span className="capitalize">{p.status_hadir}</span>}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] capitalize text-muted-foreground">
+                        {p.status_hadir}
                       </span>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium">{p.profile?.nama}</p>
-                      <p className="text-xs text-muted-foreground capitalize">{p.status_hadir}</p>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </CardContent>

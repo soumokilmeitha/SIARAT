@@ -1,6 +1,12 @@
 import { supabase } from '@/config/supabase'
 import { Rapat, AgendaRapat, KeputusanRapat, PesertaRapat, LampiranRapat } from '@/types'
 
+export interface PesertaInput {
+  profile_id?: string | null
+  nama?: string
+  jabatan?: string | null
+}
+
 export const rapatService = {
   async getAll(params?: {
     search?: string
@@ -63,7 +69,7 @@ export const rapatService = {
     return data as Rapat
   },
 
-  async create(data: Partial<Rapat> & { peserta?: string[] }) {
+  async create(data: Partial<Rapat> & { peserta?: PesertaInput[] }) {
     const { peserta, ...rapatData } = data
     const { data: rapat, error } = await supabase
       .from('rapat')
@@ -73,9 +79,11 @@ export const rapatService = {
     if (error) throw error
 
     if (peserta && peserta.length > 0) {
-      const pesertaInsert = peserta.map((profile_id) => ({
+      const pesertaInsert = peserta.map((p) => ({
         rapat_id: rapat.id,
-        profile_id,
+        profile_id: p.profile_id || null,
+        nama: p.nama || null,
+        jabatan: p.jabatan || null,
       }))
       const { error: pesertaError } = await supabase
         .from('peserta_rapat')
@@ -86,7 +94,7 @@ export const rapatService = {
     return rapat as Rapat
   },
 
-  async update(id: string, data: Partial<Rapat> & { peserta?: string[] }) {
+  async update(id: string, data: Partial<Rapat> & { peserta?: PesertaInput[] }) {
     const { peserta, ...rapatData } = data
     const { data: rapat, error } = await supabase
       .from('rapat')
@@ -100,9 +108,11 @@ export const rapatService = {
       const { error: deletePesertaError } = await supabase.from('peserta_rapat').delete().eq('rapat_id', id)
       if (deletePesertaError) throw deletePesertaError
       if (peserta.length > 0) {
-        const pesertaInsert = peserta.map((profile_id) => ({
+        const pesertaInsert = peserta.map((p) => ({
           rapat_id: id,
-          profile_id,
+          profile_id: p.profile_id || null,
+          nama: p.nama || null,
+          jabatan: p.jabatan || null,
         }))
         const { error: pesertaError } = await supabase
           .from('peserta_rapat')
@@ -177,6 +187,7 @@ export const rapatService = {
       .from('peserta_rapat')
       .select('*, profile:profile_id(*)')
       .eq('rapat_id', rapatId)
+      .order('created_at', { ascending: true })
     if (error) throw error
     return data as PesertaRapat[]
   },
