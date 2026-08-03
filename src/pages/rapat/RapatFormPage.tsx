@@ -21,6 +21,18 @@ import { generateNomorRapat } from '@/lib/utils'
 import { ROUTES } from '@/config/routes'
 import { SEO } from '@/components/shared/SEO'
 
+const ANGGOTA_KOMISI_ORDER = [
+  'Morits Librecht Tamaela, S.E',
+  'Lucky Leonard Upulatu Nikyjuluw, S.Pi., M.Si',
+  'Swenly Hursepunny, A.Md',
+  'Aditya Sahuburua, S.H., M.H',
+  'Femri Tuwanakotta, S.Kom., M.H',
+  'Valentino Jones Amahorseja, S.E., M.M',
+  'Andi Rahman',
+  'Hadi Mairuhu',
+  'Nathan Palonda, S.H., M.H',
+]
+
 export default function RapatFormPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
@@ -182,12 +194,14 @@ export default function RapatFormPage() {
               {errors.pimpinan_id && <p className="text-xs text-destructive">{errors.pimpinan_id.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="moderator_id">Moderator</Label>
+              <Label htmlFor="moderator_id">Anggota Komisi</Label>
               <Select
                 id="moderator_id"
                 {...register('moderator_id')}
-                placeholder="Pilih moderator"
-                options={(users?.data || []).map((u: any) => ({ value: u.id, label: u.nama }))}
+                options={(users?.data || [])
+                  .filter((u: any) => u.jabatan?.nama === 'Anggota Komisi')
+                  .sort((a: any, b: any) => ANGGOTA_KOMISI_ORDER.indexOf(a.nama) - ANGGOTA_KOMISI_ORDER.indexOf(b.nama))
+                  .map((u: any) => ({ value: u.id, label: u.nama }))}
               />
               {errors.moderator_id && <p className="text-xs text-destructive">{errors.moderator_id.message}</p>}
             </div>
