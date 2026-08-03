@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+﻿import { createClient } from '@supabase/supabase-js';
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -29,17 +29,17 @@ if (!SUPABASE_URL || !ANON_KEY) {
   process.exit(1);
 }
 
-console.log('╔══════════════════════════════════════════════╗');
-console.log('║    SIARAT - Seed Admin User                  ║');
-console.log('╚══════════════════════════════════════════════╝\n');
+console.log('â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—');
+console.log('â•‘    SIARAT - Seed Admin User                  â•‘');
+console.log('â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•\n');
 
 const supabase = createClient(SUPABASE_URL, ANON_KEY);
 
 const users = [
-  { email: 'admin@sirat.app', password: 'Admin123!', nama: 'Administrator', role: 'super_admin' },
-  { email: 'pimpinan@sirat.app', password: 'Pimpinan123!', nama: 'Pimpinan', role: 'pimpinan' },
-  { email: 'pic@sirat.app', password: 'Pic123!', nama: 'Staff PIC', role: 'pic' },
-  { email: 'viewer@sirat.app', password: 'Viewer123!', nama: 'Viewer', role: 'viewer' },
+  { email: 'admin@siarat.app', password: 'Admin123!', nama: 'Administrator', role: 'super_admin' },
+  { email: 'pimpinan@siarat.app', password: 'Pimpinan123!', nama: 'Pimpinan', role: 'pimpinan' },
+  { email: 'pic@siarat.app', password: 'Pic123!', nama: 'Staff PIC', role: 'pic' },
+  { email: 'viewer@siarat.app', password: 'Viewer123!', nama: 'Viewer', role: 'viewer' },
 ];
 
 async function seedViaSignUp() {
@@ -54,9 +54,9 @@ async function seedViaSignUp() {
       });
 
       if (error) {
-        console.log(`✗ ${u.email}: ${error.message}`);
+        console.log(`âœ— ${u.email}: ${error.message}`);
       } else {
-        console.log(`✓ ${u.email}: User terdaftar`);
+        console.log(`âœ“ ${u.email}: User terdaftar`);
 
         if (data.user) {
           const { error: profileError } = await supabase
@@ -65,25 +65,25 @@ async function seedViaSignUp() {
             .eq('id', data.user.id);
 
           if (profileError) {
-            console.log(`  ⚠ Gagal update role: ${profileError.message}`);
+            console.log(`  âš  Gagal update role: ${profileError.message}`);
           } else {
-            console.log(`  ✓ Role: ${u.role}`);
+            console.log(`  âœ“ Role: ${u.role}`);
           }
         }
       }
     } catch (err) {
-      console.log(`✗ ${u.email}: ${err.message}`);
+      console.log(`âœ— ${u.email}: ${err.message}`);
     }
   }
 }
 
 async function main() {
-  console.log('┌────────────────────────────────────────────────┐');
-  console.log('│  Cara seed yang disarankan:                    │');
-  console.log('│  1. npx supabase db push  (jalankan migrasi)   │');
-  console.log('│     migrasi 002_seed_admin.sql sudah membuat    │');
-  console.log('│     user admin/pimpinan/pic/viewer otomatis    │');
-  console.log('└────────────────────────────────────────────────┘\n');
+  console.log('â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”');
+  console.log('â”‚  Cara seed yang disarankan:                    â”‚');
+  console.log('â”‚  1. npx supabase db push  (jalankan migrasi)   â”‚');
+  console.log('â”‚     migrasi 002_seed_admin.sql sudah membuat    â”‚');
+  console.log('â”‚     user admin/pimpinan/pic/viewer otomatis    â”‚');
+  console.log('â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜\n');
 
   await seedViaSignUp();
 }

@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+﻿import { chromium } from 'playwright';
 import path from 'path';
 import { mkdirSync } from 'fs';
 
@@ -12,16 +12,16 @@ async function shot(page, name, url, wait = 3000) {
     await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
     await page.waitForTimeout(wait);
     await page.screenshot({ path: path.join(outputDir, `${name}.png`), fullPage: true });
-    console.log(`✓ ${name}.png`);
+    console.log(`âœ“ ${name}.png`);
   } catch (err) {
-    console.log(`✗ ${name}.png - ${err.message}`);
+    console.log(`âœ— ${name}.png - ${err.message}`);
   }
 }
 
 async function login(page) {
   await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  await page.fill('input[type="email"]', 'admin@sirat.app');
+  await page.fill('input[type="email"]', 'admin@siarat.app');
   await page.fill('input[type="password"]', 'Admin123!');
   await page.click('button[type="submit"]');
   await page.waitForTimeout(5000);
@@ -71,7 +71,7 @@ async function run() {
   await shot(page, '32-rapat-list-dark', BASE + '/rapat');
 
   await browser.close();
-  console.log('\n✅ Semua screenshot selesai!');
+  console.log('\nâœ… Semua screenshot selesai!');
 }
 
 run().catch(console.error);
