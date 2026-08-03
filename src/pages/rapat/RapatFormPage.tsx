@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { LoadingState } from '@/components/shared/LoadingState'
 import { generateNomorRapat } from '@/lib/utils'
+import { ensureRapatFolder } from '@/lib/google'
 import { ROUTES } from '@/config/routes'
 import { SEO } from '@/components/shared/SEO'
 
@@ -129,7 +130,10 @@ export default function RapatFormPage() {
       if (isEdit && id) {
         await updateRapat.mutateAsync({ id, data: payload })
       } else {
-        await createRapat.mutateAsync(payload)
+        const created = await createRapat.mutateAsync(payload)
+        ensureRapatFolder(created.id).catch(() => {
+          // Folder Google Drive dibuat asinkron; kegagalan tidak menghalangi rapat tersimpan.
+        })
       }
       navigate(ROUTES.RAPAT)
       toast.success(isEdit ? 'Rapat berhasil diperbarui' : 'Rapat berhasil dibuat')

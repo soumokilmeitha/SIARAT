@@ -75,6 +75,9 @@ export interface Rapat {
   created_by: string
   created_at: string
   updated_at: string
+  drive_folder_id?: string | null
+  google_doc_id?: string | null
+  google_doc_url?: string | null
   kategori?: KategoriRapat | null
   pimpinan_list?: Profile[]
   anggota_list?: Profile[]

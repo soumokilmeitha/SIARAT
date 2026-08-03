@@ -32,11 +32,38 @@ export function useDashboardStats() {
         .lt('deadline', today)
         .in('status.nama', [STATUS_TINDAK_LANJUT.BELUM_MULAI, STATUS_TINDAK_LANJUT.BERJALAN, STATUS_TINDAK_LANJUT.PENDING, STATUS_TINDAK_LANJUT.REVISI])
 
+      const now = new Date()
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0]
+      const { count: rapatBulanIni } = await supabase
+        .from('rapat')
+        .select('*', { count: 'exact', head: true })
+        .gte('tanggal', firstDay)
+        .lte('tanggal', lastDay)
+
+      const { count: totalRekomendasi } = await supabase
+        .from('keputusan_rapat')
+        .select('*', { count: 'exact', head: true })
+
+      const [{ data: keputusanIds }, { data: tlKeputusan }] = await Promise.all([
+        supabase.from('keputusan_rapat').select('id'),
+        supabase.from('tindak_lanjut').select('keputusan_id'),
+      ])
+      const keputusanSet = new Set((keputusanIds || []).map((k) => k.id))
+      const actedSet = new Set((tlKeputusan || []).map((t) => t.keputusan_id))
+      let belumDitindaklanjuti = 0
+      keputusanSet.forEach((id) => {
+        if (!actedSet.has(id)) belumDitindaklanjuti++
+      })
+
       return {
         total_rapat: totalRapat || 0,
         total_tindak_lanjut: totalTL || 0,
         status_counts: statusCounts,
         terlambat: terlambat || 0,
+        rapat_bulan_ini: rapatBulanIni || 0,
+        rekomendasi: totalRekomendasi || 0,
+        belum_ditindaklanjuti: belumDitindaklanjuti,
       }
     },
     refetchInterval: 30000,

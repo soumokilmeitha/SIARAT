@@ -13,6 +13,7 @@ import {
 import { useRapatById, useAgenda, useKeputusan, usePesertaRapat, useCreateKeputusan, useDeleteKeputusan } from '@/hooks/queries/useRapat'
 import { useCreateTindakLanjut, useTindakLanjutByKeputusan } from '@/hooks/queries/useTindakLanjut'
 import { tindakLanjutService } from '@/services/tindak-lanjut'
+import { GoogleDokumenCard } from '@/components/rapat/GoogleDokumenCard'
 import { useUsers } from '@/hooks/queries/useUser'
 import { usePrioritas, useStatus, useUnitKerja } from '@/hooks/queries/useMasterData'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -217,6 +218,8 @@ export default function RapatDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <GoogleDokumenCard rapatId={rapat.id} driveFolderId={rapat.drive_folder_id} />
 
       {rapat.ringkasan && (
         <Card>

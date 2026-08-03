@@ -1,4 +1,4 @@
-import { FileText, CheckSquare, Clock, AlertTriangle, Activity, TrendingUp, Users } from 'lucide-react'
+import { FileText, CheckSquare, Clock, AlertTriangle, Activity, TrendingUp, Users, CalendarDays, ListChecks, CircleCheck, Building2 } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { StatCard } from '@/components/shared/StatCard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,6 +22,8 @@ import { cn, formatDate, getDaysRemaining, getStatusColor } from '@/lib/utils'
 import { STATUS_TINDAK_LANJUT } from '@/config/constants'
 import { useAuthStore } from '@/stores/authStore'
 import { SEO } from '@/components/shared/SEO'
+
+const PIE_COLORS = ['#6366f1', '#22C55E', '#F59E0B', '#EF4444', '#06B6D4', '#8B5CF6', '#EC4899', '#F97316', '#14B8A6', '#84CC16']
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user)
@@ -56,6 +58,13 @@ export default function DashboardPage() {
         <StatCard title="Total Tindak Lanjut" value={stats?.total_tindak_lanjut || 0} icon={CheckSquare} gradient="green" />
         <StatCard title="Sedang Berjalan" value={stats?.status_counts?.[STATUS_TINDAK_LANJUT.BERJALAN] || 0} icon={Activity} gradient="yellow" />
         <StatCard title="Terlambat" value={stats?.terlambat || 0} icon={AlertTriangle} gradient="red" />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard title="Rapat Bulan Ini" value={stats?.rapat_bulan_ini || 0} icon={CalendarDays} gradient="indigo" />
+        <StatCard title="Total Rekomendasi" value={stats?.rekomendasi || 0} icon={ListChecks} gradient="purple" />
+        <StatCard title="Belum Ditindaklanjuti" value={stats?.belum_ditindaklanjuti || 0} icon={Clock} gradient="yellow" />
+        <StatCard title="Selesai" value={stats?.status_counts?.[STATUS_TINDAK_LANJUT.SELESAI] || 0} icon={CircleCheck} gradient="green" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-7">
@@ -94,6 +103,66 @@ export default function DashboardPage() {
               <PieChart data={statusData} height={280} />
             ) : (
               <p className="text-sm text-muted-foreground text-center py-12">Belum ada data</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Distribusi Tindak Lanjut per OPD</CardTitle>
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            {unitProgress && unitProgress.length > 0 ? (
+              <PieChart
+                data={unitProgress.map((u, idx) => ({
+                  name: u.nama,
+                  value: u.total,
+                  color: PIE_COLORS[idx % PIE_COLORS.length],
+                }))}
+                height={280}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-12">Belum ada data</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Rekap per OPD</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {unitProgress && unitProgress.length > 0 ? (
+              <div className="space-y-4">
+                {unitProgress
+                  .slice()
+                  .sort((a, b) => b.total - a.total)
+                  .map((u) => (
+                    <div key={u.nama} className="flex items-center gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <p className="truncate text-sm font-medium">{u.nama}</p>
+                          <span className="text-sm font-semibold text-muted-foreground ml-3">
+                            {u.total} <span className="text-xs font-normal">tindak lanjut</span>
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-3">
+                          <ProgressBar value={u.progress} size="sm" showLabel={false} className="flex-1" />
+                          <span className="text-xs text-muted-foreground whitespace-nowrap">
+                            {u.selesai} selesai
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-8">Belum ada data</p>
             )}
           </CardContent>
         </Card>
