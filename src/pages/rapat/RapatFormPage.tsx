@@ -177,7 +177,6 @@ export default function RapatFormPage() {
               <Select
                 id="pimpinan_id"
                 {...register('pimpinan_id')}
-                placeholder="Pilih pimpinan"
                 options={(users?.data || []).filter((u: any) => u.role === 'pimpinan').map((u: any) => ({ value: u.id, label: u.nama }))}
               />
               {errors.pimpinan_id && <p className="text-xs text-destructive">{errors.pimpinan_id.message}</p>}
