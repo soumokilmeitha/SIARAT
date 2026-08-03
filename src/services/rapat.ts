@@ -7,6 +7,55 @@ export interface PesertaInput {
   jabatan?: string | null
 }
 
+function normalizeRapat(row: any): Rapat {
+  return {
+    ...row,
+    pimpinan_list: (row.pimpinan_list || []).map((x: any) => x.profile),
+    anggota_list: (row.anggota_list || []).map((x: any) => x.profile),
+    opd_list: (row.opd_list || []).map((x: any) => x.unit_kerja),
+  }
+}
+
+async function replacePejabat(
+  rapatId: string,
+  pimpinanIds?: string[],
+  anggotaIds?: string[],
+  opdIds?: string[]
+) {
+  if (pimpinanIds) {
+    const { error: delErr } = await supabase.from('rapat_pimpinan').delete().eq('rapat_id', rapatId)
+    if (delErr) throw delErr
+    if (pimpinanIds.length > 0) {
+      const { error } = await supabase
+        .from('rapat_pimpinan')
+        .insert(pimpinanIds.map((profile_id) => ({ rapat_id: rapatId, profile_id })))
+      if (error) throw error
+    }
+  }
+  if (anggotaIds) {
+    const { error: delErr } = await supabase.from('rapat_anggota').delete().eq('rapat_id', rapatId)
+    if (delErr) throw delErr
+    if (anggotaIds.length > 0) {
+      const { error } = await supabase
+        .from('rapat_anggota')
+        .insert(anggotaIds.map((profile_id) => ({ rapat_id: rapatId, profile_id })))
+      if (error) throw error
+    }
+  }
+  if (opdIds) {
+    const { error: delErr } = await supabase.from('rapat_opd').delete().eq('rapat_id', rapatId)
+    if (delErr) throw delErr
+    if (opdIds.length > 0) {
+      const { error } = await supabase
+        .from('rapat_opd')
+        .insert(opdIds.map((unit_kerja_id) => ({ rapat_id: rapatId, unit_kerja_id })))
+      if (error) throw error
+    }
+  }
+}
+
+const RAPAT_SELECT = '*, kategori:kategori_id(*), pimpinan_list:rapat_pimpinan(profile:profile_id(*)), anggota_list:rapat_anggota(profile:profile_id(*)), opd_list:rapat_opd(unit_kerja:unit_kerja_id(*))'
+
 export const rapatService = {
   async getAll(params?: {
     search?: string
@@ -22,7 +71,7 @@ export const rapatService = {
   }) {
     let query = supabase
       .from('rapat')
-      .select('*, kategori:kategori_id(*), pimpinan:pimpinan_id(*), moderator:moderator_id(*), notulis_opd:notulis_opd_id(*)', { count: 'exact' })
+      .select(RAPAT_SELECT, { count: 'exact' })
 
     if (params?.search) {
       query = query.or(`judul.ilike.%${params.search}%,nomor_rapat.ilike.%${params.search}%`)
@@ -56,27 +105,29 @@ export const rapatService = {
 
     const { data, error, count } = await query
     if (error) throw error
-    return { data: data as Rapat[], count: count || 0 }
+    return { data: (data || []).map(normalizeRapat), count: count || 0 }
   },
 
   async getById(id: string): Promise<Rapat> {
     const { data, error } = await supabase
       .from('rapat')
-      .select('*, kategori:kategori_id(*), pimpinan:pimpinan_id(*), moderator:moderator_id(*), notulis_opd:notulis_opd_id(*)')
+      .select(RAPAT_SELECT)
       .eq('id', id)
       .single()
     if (error) throw error
-    return data as Rapat
+    return normalizeRapat(data)
   },
 
-  async create(data: Partial<Rapat> & { peserta?: PesertaInput[] }) {
-    const { peserta, ...rapatData } = data
+  async create(data: Partial<Rapat> & { peserta?: PesertaInput[]; pimpinan_ids?: string[]; anggota_ids?: string[]; opd_ids?: string[] }) {
+    const { peserta, pimpinan_ids, anggota_ids, opd_ids, ...rapatData } = data
     const { data: rapat, error } = await supabase
       .from('rapat')
       .insert(rapatData)
       .select()
       .single()
     if (error) throw error
+
+    await replacePejabat(rapat.id, pimpinan_ids, anggota_ids, opd_ids)
 
     if (peserta && peserta.length > 0) {
       const pesertaInsert = peserta.map((p) => ({
@@ -94,8 +145,8 @@ export const rapatService = {
     return rapat as Rapat
   },
 
-  async update(id: string, data: Partial<Rapat> & { peserta?: PesertaInput[] }) {
-    const { peserta, ...rapatData } = data
+  async update(id: string, data: Partial<Rapat> & { peserta?: PesertaInput[]; pimpinan_ids?: string[]; anggota_ids?: string[]; opd_ids?: string[] }) {
+    const { peserta, pimpinan_ids, anggota_ids, opd_ids, ...rapatData } = data
     const { data: rapat, error } = await supabase
       .from('rapat')
       .update(rapatData)
@@ -103,6 +154,8 @@ export const rapatService = {
       .select()
       .single()
     if (error) throw error
+
+    await replacePejabat(id, pimpinan_ids, anggota_ids, opd_ids)
 
     if (peserta) {
       const { error: deletePesertaError } = await supabase.from('peserta_rapat').delete().eq('rapat_id', id)

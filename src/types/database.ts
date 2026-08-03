@@ -70,18 +70,15 @@ export interface Rapat {
   jam_mulai: string
   jam_selesai?: string | null
   tempat: string
-  pimpinan_id: string
-  moderator_id: string
-  notulis_opd_id?: string | null
   ringkasan?: string | null
   status: string
   created_by: string
   created_at: string
   updated_at: string
   kategori?: KategoriRapat | null
-  pimpinan?: Profile | null
-  moderator?: Profile | null
-  notulis_opd?: UnitKerja | null
+  pimpinan_list?: Profile[]
+  anggota_list?: Profile[]
+  opd_list?: UnitKerja[]
 }
 
 export interface PesertaRapat {

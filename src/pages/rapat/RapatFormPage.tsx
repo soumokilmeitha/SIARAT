@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { MultiSelect } from '@/components/ui/multi-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -20,6 +21,12 @@ import { LoadingState } from '@/components/shared/LoadingState'
 import { generateNomorRapat } from '@/lib/utils'
 import { ROUTES } from '@/config/routes'
 import { SEO } from '@/components/shared/SEO'
+
+const PIMPINAN_ORDER = [
+  'Harry Putra Far Far, S.H',
+  'Gunawan Mochtar, S.E., M.Si',
+  "Ma'ad Patty, S.H., M.H",
+]
 
 const ANGGOTA_KOMISI_ORDER = [
   'Morits Librecht Tamaela, S.E',
@@ -63,13 +70,28 @@ export default function RapatFormPage() {
   const { data: pesertaData } = usePesertaRapat(id || '')
   const [pesertaList, setPesertaList] = useState<PesertaItem[]>([])
 
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<RapatForm>({
+  const { register, handleSubmit, watch, setValue, formState: { errors }, reset } = useForm<RapatForm>({
     resolver: zodResolver(rapatSchema),
     defaultValues: {
       nomor_rapat: generateNomorRapat(),
       jam_mulai: '09:00',
+      pimpinan_ids: [],
+      anggota_ids: [],
+      opd_ids: [],
     },
   })
+
+  const pimpinanOptions = (users?.data || [])
+    .filter((u: any) => u.role === 'pimpinan')
+    .sort((a: any, b: any) => PIMPINAN_ORDER.indexOf(a.nama) - PIMPINAN_ORDER.indexOf(b.nama))
+    .map((u: any) => ({ value: u.id, label: u.nama }))
+  const anggotaOptions = (users?.data || [])
+    .filter((u: any) => u.jabatan?.nama === 'Anggota Komisi')
+    .sort((a: any, b: any) => ANGGOTA_KOMISI_ORDER.indexOf(a.nama) - ANGGOTA_KOMISI_ORDER.indexOf(b.nama))
+    .map((u: any) => ({ value: u.id, label: u.nama }))
+  const opdOptions = (opdList || [])
+    .sort((a: any, b: any) => OPD_ORDER.indexOf(a.nama) - OPD_ORDER.indexOf(b.nama))
+    .map((u: any) => ({ value: u.id, label: u.nama }))
 
   useEffect(() => {
     if (isEdit && rapat) {
@@ -81,9 +103,9 @@ export default function RapatFormPage() {
         jam_mulai: rapat.jam_mulai,
         jam_selesai: rapat.jam_selesai || '',
         tempat: rapat.tempat,
-        pimpinan_id: rapat.pimpinan_id,
-        moderator_id: rapat.moderator_id,
-        notulis_opd_id: rapat.notulis_opd_id || '',
+        pimpinan_ids: (rapat.pimpinan_list || []).map((p: any) => p.id),
+        anggota_ids: (rapat.anggota_list || []).map((p: any) => p.id),
+        opd_ids: (rapat.opd_list || []).map((u: any) => u.id),
         ringkasan: rapat.ringkasan || '',
       })
     }
@@ -202,36 +224,37 @@ export default function RapatFormPage() {
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="pimpinan_id">Pimpinan</Label>
-              <Select
-                id="pimpinan_id"
-                {...register('pimpinan_id')}
-                options={(users?.data || []).filter((u: any) => u.role === 'pimpinan').map((u: any) => ({ value: u.id, label: u.nama }))}
+              <Label htmlFor="pimpinan_ids">Pimpinan</Label>
+              <MultiSelect
+                id="pimpinan_ids"
+                options={pimpinanOptions}
+                value={watch('pimpinan_ids') || []}
+                onChange={(v) => setValue('pimpinan_ids', v, { shouldValidate: true })}
+                placeholder="Pilih pimpinan"
+                error={errors.pimpinan_ids?.message}
               />
-              {errors.pimpinan_id && <p className="text-xs text-destructive">{errors.pimpinan_id.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="moderator_id">Anggota Komisi</Label>
-              <Select
-                id="moderator_id"
-                {...register('moderator_id')}
-                options={(users?.data || [])
-                  .filter((u: any) => u.jabatan?.nama === 'Anggota Komisi')
-                  .sort((a: any, b: any) => ANGGOTA_KOMISI_ORDER.indexOf(a.nama) - ANGGOTA_KOMISI_ORDER.indexOf(b.nama))
-                  .map((u: any) => ({ value: u.id, label: u.nama }))}
+              <Label htmlFor="anggota_ids">Anggota Komisi</Label>
+              <MultiSelect
+                id="anggota_ids"
+                options={anggotaOptions}
+                value={watch('anggota_ids') || []}
+                onChange={(v) => setValue('anggota_ids', v, { shouldValidate: true })}
+                placeholder="Pilih anggota komisi"
+                error={errors.anggota_ids?.message}
               />
-              {errors.moderator_id && <p className="text-xs text-destructive">{errors.moderator_id.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="notulis_opd_id">Daftar OPD</Label>
-              <Select
-                id="notulis_opd_id"
-                {...register('notulis_opd_id')}
-                options={(opdList || [])
-                  .sort((a: any, b: any) => OPD_ORDER.indexOf(a.nama) - OPD_ORDER.indexOf(b.nama))
-                  .map((u: any) => ({ value: u.id, label: u.nama }))}
+              <Label htmlFor="opd_ids">Daftar OPD</Label>
+              <MultiSelect
+                id="opd_ids"
+                options={opdOptions}
+                value={watch('opd_ids') || []}
+                onChange={(v) => setValue('opd_ids', v, { shouldValidate: true })}
+                placeholder="Pilih OPD"
+                error={errors.opd_ids?.message}
               />
-              {errors.notulis_opd_id && <p className="text-xs text-destructive">{errors.notulis_opd_id.message}</p>}
             </div>
           </CardContent>
         </Card>

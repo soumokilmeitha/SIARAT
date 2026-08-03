@@ -165,11 +165,45 @@ export default function RapatDetailPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <Users className="h-5 w-5 text-muted-foreground" />
-            <div>
-              <p className="text-xs text-muted-foreground">Pimpinan</p>
-              <p className="text-sm font-medium">{rapat.pimpinan?.nama || '-'}</p>
+          <CardContent className="p-4 flex items-start gap-3">
+            <Users className="h-5 w-5 text-muted-foreground mt-0.5" />
+            <div className="space-y-2">
+              <div>
+                <p className="text-xs text-muted-foreground">Pimpinan</p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {(rapat.pimpinan_list || []).length > 0 ? (
+                    rapat.pimpinan_list!.map((p) => (
+                      <Badge key={p.id} variant="secondary">{p.nama}</Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm font-medium text-muted-foreground">-</span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Anggota Komisi</p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {(rapat.anggota_list || []).length > 0 ? (
+                    rapat.anggota_list!.map((p) => (
+                      <Badge key={p.id} variant="outline">{p.nama}</Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm font-medium text-muted-foreground">-</span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Daftar OPD</p>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {(rapat.opd_list || []).length > 0 ? (
+                    rapat.opd_list!.map((u) => (
+                      <Badge key={u.id} variant="outline">{u.nama}</Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm font-medium text-muted-foreground">-</span>
+                  )}
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
