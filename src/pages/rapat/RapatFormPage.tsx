@@ -109,11 +109,11 @@ export default function RapatFormPage() {
                 {errors.nomor_rapat && <p className="text-xs text-destructive">{errors.nomor_rapat.message}</p>}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="kategori_id">Kategori</Label>
+                <Label htmlFor="kategori_id">Jenis Rapat</Label>
                 <Select
                   id="kategori_id"
                   {...register('kategori_id')}
-                  placeholder="Pilih kategori"
+                  placeholder="Pilih jenis rapat"
                   options={(kategori || []).map((k: any) => ({ value: k.id, label: k.nama }))}
                 />
                 {errors.kategori_id && <p className="text-xs text-destructive">{errors.kategori_id.message}</p>}

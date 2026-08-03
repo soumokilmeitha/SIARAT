@@ -36,7 +36,7 @@ export const changePasswordSchema = z.object({
 export const rapatSchema = z.object({
   nomor_rapat: z.string().min(1, 'Nomor rapat wajib diisi'),
   judul: z.string().min(1, 'Judul rapat wajib diisi'),
-  kategori_id: z.string().min(1, 'Kategori wajib dipilih'),
+  kategori_id: z.string().min(1, 'Jenis Rapat wajib dipilih'),
   tanggal: z.string().min(1, 'Tanggal wajib diisi'),
   jam_mulai: z.string().min(1, 'Jam mulai wajib diisi'),
   jam_selesai: z.string().optional(),
@@ -94,7 +94,7 @@ export const jabatanSchema = z.object({
 })
 
 export const kategoriRapatSchema = z.object({
-  nama: z.string().min(1, 'Nama kategori wajib diisi'),
+  nama: z.string().min(1, 'Nama jenis rapat wajib diisi'),
   warna: z.string().default('#3B82F6'),
   deskripsi: z.string().optional(),
 })

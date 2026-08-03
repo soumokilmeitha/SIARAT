@@ -65,7 +65,7 @@ export default function RapatListPage() {
     },
     {
       accessorKey: 'kategori',
-      header: 'Kategori',
+      header: 'Jenis Rapat',
       cell: ({ row }) => (
         <Badge variant="outline" style={{ borderColor: row.original.kategori?.warna }}>
           {row.original.kategori?.nama}

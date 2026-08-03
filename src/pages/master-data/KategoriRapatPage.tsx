@@ -32,18 +32,18 @@ export default function KategoriRapatPage() {
       setEditingId(null)
       setIsAdding(false)
       setFormData({ nama: '', warna: '#3B82F6', deskripsi: '' })
-      toast.success(id ? 'Kategori diperbarui' : 'Kategori ditambahkan')
+      toast.success(id ? 'Jenis Rapat diperbarui' : 'Jenis Rapat ditambahkan')
     } catch (err: any) {
-      toast.error(err?.message || 'Gagal menyimpan kategori')
+      toast.error(err?.message || 'Gagal menyimpan jenis rapat')
     }
   }
 
   return (
     <div className="space-y-6">
-      <SEO title="Kategori Rapat" />
+      <SEO title="Jenis Rapat" />
       <PageHeader
-        title="Kategori Rapat"
-        description="Kelola kategori rapat"
+        title="Jenis Rapat"
+        description="Kelola jenis rapat"
         action={
           <Button onClick={() => { setIsAdding(true); setFormData({ nama: '', warna: '#3B82F6', deskripsi: '' }) }}>
             <Plus className="h-4 w-4" /> Tambah
@@ -65,18 +65,18 @@ export default function KategoriRapatPage() {
             <tbody>
               {isAdding && (
                 <tr className="border-b">
-                  <td className="p-4"><Input value={formData.nama} onChange={(e) => setFormData((p) => ({ ...p, nama: e.target.value }))} placeholder="Nama kategori" /></td>
+                  <td className="p-4"><Input value={formData.nama} onChange={(e) => setFormData((p) => ({ ...p, nama: e.target.value }))} placeholder="Nama jenis rapat" /></td>
                   <td className="p-4"><Input type="color" value={formData.warna} onChange={(e) => setFormData((p) => ({ ...p, warna: e.target.value }))} className="w-16 h-8 p-1" /></td>
                   <td className="p-4"><Input value={formData.deskripsi} onChange={(e) => setFormData((p) => ({ ...p, deskripsi: e.target.value }))} placeholder="Deskripsi" /></td>
                   <td className="p-4 text-right">
-                    <Button variant="ghost" size="icon" onClick={() => handleSave()} aria-label="Simpan kategori baru"><Save className="h-4 w-4 text-green-500" /></Button>
-                    <Button variant="ghost" size="icon" onClick={() => setIsAdding(false)} aria-label="Batal tambah kategori"><X className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleSave()} aria-label="Simpan jenis rapat baru"><Save className="h-4 w-4 text-green-500" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => setIsAdding(false)} aria-label="Batal tambah jenis rapat"><X className="h-4 w-4" /></Button>
                   </td>
                 </tr>
               )}
               {!data?.length && !isAdding ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">Belum ada data kategori</td>
+                  <td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">Belum ada data jenis rapat</td>
                 </tr>
               ) : (data || []).map((item: any) => (
                 <tr key={item.id} className="border-b hover:bg-muted/50">
@@ -127,9 +127,9 @@ export default function KategoriRapatPage() {
       <ConfirmDialog
         open={!!deleteId}
         onOpenChange={() => setDeleteId(null)}
-        title="Hapus Kategori"
-        description="Apakah Anda yakin ingin menghapus kategori ini?"
-        onConfirm={() => { if (deleteId) { deleteItem.mutate(deleteId, { onSuccess: () => toast.success('Kategori berhasil dihapus'), onError: (err: any) => toast.error(err?.message || 'Gagal menghapus kategori') }); setDeleteId(null) } }}
+        title="Hapus Jenis Rapat"
+        description="Apakah Anda yakin ingin menghapus jenis rapat ini?"
+        onConfirm={() => { if (deleteId) { deleteItem.mutate(deleteId, { onSuccess: () => toast.success('Jenis Rapat berhasil dihapus'), onError: (err: any) => toast.error(err?.message || 'Gagal menghapus jenis rapat') }); setDeleteId(null) } }}
       />
     </div>
   )
