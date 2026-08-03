@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Plus, Eye, Edit, Trash2 } from 'lucide-react'
+import { Plus, Eye, Edit, Trash2, X } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { SearchInput } from '@/components/shared/SearchInput'
 import { DataTable } from '@/components/shared/DataTable'
@@ -22,17 +22,25 @@ import { SEO } from '@/components/shared/SEO'
 
 export default function RapatListPage() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
-  const { data, isLoading, error, refetch } = useRapat({ search, page })
+  const jenis = searchParams.get('jenis')
+
+  const { data, isLoading, error, refetch } = useRapat({ search, page, kategori: jenis || undefined })
   const deleteRapat = useDeleteRapat()
 
   const handleSearch = useCallback((value: string) => {
     setSearch(value)
     setPage(1)
   }, [])
+
+  const clearJenis = useCallback(() => {
+    setSearchParams({})
+    setPage(1)
+  }, [setSearchParams])
 
   const columns: ColumnDef<Rapat>[] = [
     {
@@ -109,6 +117,17 @@ export default function RapatListPage() {
       />
 
       <SearchInput placeholder="Cari rapat..." onSearch={handleSearch} />
+
+      {jenis && (
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary" className="gap-1.5 px-3 py-1">
+            Jenis Rapat: {jenis}
+            <button onClick={clearJenis} aria-label="Hapus filter jenis" className="ml-1 rounded-full hover:bg-accent">
+              <X className="h-3 w-3" />
+            </button>
+          </Badge>
+        </div>
+      )}
 
       {data?.data && data.data.length > 0 ? (
         <DataTable

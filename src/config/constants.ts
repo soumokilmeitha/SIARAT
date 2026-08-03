@@ -34,6 +34,16 @@ export const RAPAT_STATUS = {
   DIBATALKAN: 'dibatalkan',
 } as const
 
+export const JENIS_RAPAT = [
+  'Rapat Dengar Pendapat (RDP)',
+  'Rapat Internal',
+  'Rapat Kerja',
+  'Audiensi',
+  'On The Spot',
+  'Kunjungan Kerja',
+  'Rapat Koordinasi',
+] as const
+
 export const FILE_TYPES_ALLOWED = [
   'application/pdf',
   'application/msword',

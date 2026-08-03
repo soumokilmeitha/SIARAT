@@ -14,6 +14,7 @@ import {
   ClipboardList,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Menu,
   Shield,
 } from 'lucide-react'
@@ -21,10 +22,11 @@ import { cn } from '@/lib/utils'
 import { useSidebarStore } from '@/stores/sidebarStore'
 import { useAuthStore } from '@/stores/authStore'
 import { ROUTES } from '@/config/routes'
+import { JENIS_RAPAT } from '@/config/constants'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { useEffect } from 'react'
+import { useState, useEffect } from 'react'
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'Dashboard', href: ROUTES.DASHBOARD, roles: ['super_admin', 'admin', 'pimpinan', 'pic', 'viewer'] },
@@ -41,7 +43,6 @@ const menuItems = [
 const masterDataItems = [
   { icon: Building2, label: 'Unit Kerja', href: ROUTES.UNIT_KERJA, roles: ['super_admin', 'admin'] },
   { icon: Users, label: 'Jabatan', href: ROUTES.JABATAN, roles: ['super_admin', 'admin'] },
-  { icon: ListChecks, label: 'Kategori Rapat', href: ROUTES.KATEGORI_RAPAT, roles: ['super_admin', 'admin'] },
   { icon: Shield, label: 'Prioritas & Status', href: ROUTES.PRIORITAS_STATUS, roles: ['super_admin', 'admin'] },
 ]
 
@@ -55,12 +56,19 @@ export function Sidebar() {
   const user = useAuthStore((state) => state.user)
   const isMobile = useMediaQuery('(max-width: 768px)')
   const location = useLocation()
+  const [jenisOpen, setJenisOpen] = useState(location.search.includes('jenis='))
 
   useEffect(() => {
     if (isMobile) {
       setOpen(false)
     }
   }, [location.pathname, isMobile, setOpen])
+
+  useEffect(() => {
+    if (location.search.includes('jenis=')) {
+      setJenisOpen(true)
+    }
+  }, [location.search])
 
   if (isMobile && !useSidebarStore.getState().isOpen) return null
 
@@ -158,6 +166,39 @@ export function Sidebar() {
                           <span>{item.label}</span>
                         </NavLink>
                       ))}
+
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setJenisOpen((v) => !v)}
+                          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all duration-200 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          aria-expanded={jenisOpen}
+                        >
+                          <ListChecks className="h-4 w-4 shrink-0" />
+                          <span className="flex-1 text-left">Jenis Rapat</span>
+                          <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', !jenisOpen && '-rotate-90')} />
+                        </button>
+                        {jenisOpen && (
+                          <nav className="ml-4 mt-1 space-y-1 border-l pl-3">
+                            {JENIS_RAPAT.map((jenis) => (
+                              <NavLink
+                                key={jenis}
+                                to={`${ROUTES.RAPAT}?jenis=${encodeURIComponent(jenis)}`}
+                                className={({ isActive }) =>
+                                  cn(
+                                    'block rounded-md px-3 py-1.5 text-sm transition-all duration-200',
+                                    isActive
+                                      ? 'bg-gradient-to-r from-primary/10 to-transparent text-primary font-semibold'
+                                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                                  )
+                                }
+                              >
+                                {jenis}
+                              </NavLink>
+                            ))}
+                          </nav>
+                        )}
+                      </div>
                   </nav>
                 </>
               )}

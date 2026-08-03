@@ -6,6 +6,7 @@ export const rapatService = {
     search?: string
     status?: string
     kategori_id?: string
+    kategori?: string
     tanggal_from?: string
     tanggal_to?: string
     page?: number
@@ -25,6 +26,9 @@ export const rapatService = {
     }
     if (params?.kategori_id) {
       query = query.eq('kategori_id', params.kategori_id)
+    }
+    if (params?.kategori) {
+      query = query.eq('kategori.nama', params.kategori)
     }
     if (params?.tanggal_from) {
       query = query.gte('tanggal', params.tanggal_from)
