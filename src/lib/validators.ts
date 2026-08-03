@@ -43,7 +43,7 @@ export const rapatSchema = z.object({
   tempat: z.string().min(1, 'Tempat wajib diisi'),
   pimpinan_id: z.string().min(1, 'Pimpinan wajib dipilih'),
   moderator_id: z.string().min(1, 'Moderator wajib dipilih'),
-  notulis_id: z.string().min(1, 'Notulis wajib dipilih'),
+  notulis_opd_id: z.string().min(1, 'Daftar OPD wajib dipilih'),
   ringkasan: z.string().optional(),
   peserta: z.array(z.string()).optional(),
 })

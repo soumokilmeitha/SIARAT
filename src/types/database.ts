@@ -72,7 +72,7 @@ export interface Rapat {
   tempat: string
   pimpinan_id: string
   moderator_id: string
-  notulis_id: string
+  notulis_opd_id?: string | null
   ringkasan?: string | null
   status: string
   created_by: string
@@ -81,7 +81,7 @@ export interface Rapat {
   kategori?: KategoriRapat | null
   pimpinan?: Profile | null
   moderator?: Profile | null
-  notulis?: Profile | null
+  notulis_opd?: UnitKerja | null
 }
 
 export interface PesertaRapat {

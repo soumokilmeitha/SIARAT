@@ -22,7 +22,7 @@ export const rapatService = {
   }) {
     let query = supabase
       .from('rapat')
-      .select('*, kategori:kategori_id(*), pimpinan:pimpinan_id(*), moderator:moderator_id(*), notulis:notulis_id(*)', { count: 'exact' })
+      .select('*, kategori:kategori_id(*), pimpinan:pimpinan_id(*), moderator:moderator_id(*), notulis_opd:notulis_opd_id(*)', { count: 'exact' })
 
     if (params?.search) {
       query = query.or(`judul.ilike.%${params.search}%,nomor_rapat.ilike.%${params.search}%`)
@@ -62,7 +62,7 @@ export const rapatService = {
   async getById(id: string): Promise<Rapat> {
     const { data, error } = await supabase
       .from('rapat')
-      .select('*, kategori:kategori_id(*), pimpinan:pimpinan_id(*), moderator:moderator_id(*), notulis:notulis_id(*)')
+      .select('*, kategori:kategori_id(*), pimpinan:pimpinan_id(*), moderator:moderator_id(*), notulis_opd:notulis_opd_id(*)')
       .eq('id', id)
       .single()
     if (error) throw error

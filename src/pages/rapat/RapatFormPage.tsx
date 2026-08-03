@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Save, ArrowLeft, Users } from 'lucide-react'
 import { rapatSchema, RapatForm } from '@/lib/validators'
 import { useRapatById, useCreateRapat, useUpdateRapat, usePesertaRapat } from '@/hooks/queries/useRapat'
-import { useKategoriRapat } from '@/hooks/queries/useMasterData'
+import { useKategoriRapat, useUnitKerja } from '@/hooks/queries/useMasterData'
 import { useUsers } from '@/hooks/queries/useUser'
 import { PesertaRapatInput, PesertaItem } from '@/components/rapat/PesertaRapatInput'
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,22 @@ const ANGGOTA_KOMISI_ORDER = [
   'Nathan Palonda, S.H., M.H',
 ]
 
+const OPD_ORDER = [
+  'Asisten III',
+  'Dinas Pekerjaan Umum dan Penataan Ruang',
+  'Dinas Perumahan Rakyat dan Kawasan Permukiman',
+  'Dinas Perikanan',
+  'Dinas Perhubungan',
+  'Dinas Lingkungan Hidup dan Persampahan',
+  'Dinas Pertanian dan Ketahanan Pangan',
+  'Bagian Komunikasi Pimpinan dan Protokol',
+  'Bagian Tata Usaha Pimpinan',
+  'Bagian Pengadaan Barang dan Jasa',
+  'Satuan Polisi Pamong Praja',
+  'Dinas Pemadam Kebakaran dan Penyelamatan',
+  'Bagian Administrasi Pembangunan',
+]
+
 export default function RapatFormPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
@@ -42,6 +58,7 @@ export default function RapatFormPage() {
   const createRapat = useCreateRapat()
   const updateRapat = useUpdateRapat()
   const { data: kategori } = useKategoriRapat()
+  const { data: opdList } = useUnitKerja()
   const { data: users } = useUsers({ limit: 100 })
   const { data: pesertaData } = usePesertaRapat(id || '')
   const [pesertaList, setPesertaList] = useState<PesertaItem[]>([])
@@ -66,7 +83,7 @@ export default function RapatFormPage() {
         tempat: rapat.tempat,
         pimpinan_id: rapat.pimpinan_id,
         moderator_id: rapat.moderator_id,
-        notulis_id: rapat.notulis_id,
+        notulis_opd_id: rapat.notulis_opd_id || '',
         ringkasan: rapat.ringkasan || '',
       })
     }
@@ -206,14 +223,15 @@ export default function RapatFormPage() {
               {errors.moderator_id && <p className="text-xs text-destructive">{errors.moderator_id.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="notulis_id">Notulis</Label>
+              <Label htmlFor="notulis_opd_id">Daftar OPD</Label>
               <Select
-                id="notulis_id"
-                {...register('notulis_id')}
-                placeholder="Pilih notulis"
-                options={(users?.data || []).map((u: any) => ({ value: u.id, label: u.nama }))}
+                id="notulis_opd_id"
+                {...register('notulis_opd_id')}
+                options={(opdList || [])
+                  .sort((a: any, b: any) => OPD_ORDER.indexOf(a.nama) - OPD_ORDER.indexOf(b.nama))
+                  .map((u: any) => ({ value: u.id, label: u.nama }))}
               />
-              {errors.notulis_id && <p className="text-xs text-destructive">{errors.notulis_id.message}</p>}
+              {errors.notulis_opd_id && <p className="text-xs text-destructive">{errors.notulis_opd_id.message}</p>}
             </div>
           </CardContent>
         </Card>
