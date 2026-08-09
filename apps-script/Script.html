@@ -1,0 +1,331 @@
+<script>
+var STATE = { items: [], meta: null }
+
+function $(id) { return document.getElementById(id) }
+
+function toast(msg, type) {
+  var t = $('toast')
+  t.textContent = msg
+  t.className = 'toast show ' + (type || 'success')
+  setTimeout(function () { t.className = 'toast hidden' }, 3000)
+}
+
+function fail(err) {
+  toast('Terjadi kesalahan: ' + (err && err.message ? err.message : err), 'error')
+  console.error(err)
+}
+
+function show(el) { el.classList.remove('hidden') }
+function hide(el) { el.classList.add('hidden') }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  })
+}
+
+function fmtDate(s) {
+  if (!s) return '-'
+  return String(s).slice(0, 10)
+}
+
+function isOverdue(d) {
+  if (!d) return false
+  var m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return false
+  var today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return new Date(+m[1], +m[2] - 1, +m[3]).getTime() < today.getTime()
+}
+
+function badgeCls(s) {
+  if (s === 'Selesai') return 'green'
+  if (s === 'On Progress') return 'amber'
+  if (s === 'Ditunda') return 'gray'
+  return 'blue'
+}
+
+function prCls(p) {
+  if (p === 'Tinggi') return 'red'
+  if (p === 'Rendah') return 'gray'
+  return 'amber'
+}
+
+function aksiCls(a) {
+  if (a === 'Dibuat') return 'green'
+  if (a === 'Dihapus') return 'red'
+  return 'blue'
+}
+
+/* ============ LOAD & RENDER ============ */
+
+function onLoad() {
+  google.script.run
+    .withSuccessHandler(renderMeta)
+    .withFailureHandler(fail)
+    .getMeta()
+  loadData()
+}
+
+function loadData() {
+  google.script.run
+    .withSuccessHandler(renderData)
+    .withFailureHandler(fail)
+    .getTindakLanjut()
+}
+
+function renderMeta(meta) {
+  STATE.meta = meta
+  $('userInfo').textContent = 'Login: ' + (meta.user || 'anonymous')
+  $('filterStatus').innerHTML = '<option value="">Semua Status</option>' + meta.statuses.map(function (s) { return '<option>' + esc(s) + '</option>' }).join('')
+  $('filterPrioritas').innerHTML = '<option value="">Semua Prioritas</option>' + meta.prioritas.map(function (s) { return '<option>' + esc(s) + '</option>' }).join('')
+  $('f_prioritas').innerHTML = meta.prioritas.map(function (s) { return '<option>' + esc(s) + '</option>' }).join('')
+  $('f_status').innerHTML = meta.statuses.map(function (s) { return '<option>' + esc(s) + '</option>' }).join('')
+}
+
+function renderData(items) {
+  STATE.items = items || []
+  renderStats()
+  applyFilters()
+}
+
+function renderStats() {
+  var items = STATE.items
+  var s = { total: items.length, selesai: 0, onProgress: 0, belumMulai: 0, terlambat: 0 }
+  items.forEach(function (it) {
+    if (it.status === 'Selesai') s.selesai++
+    else if (it.status === 'On Progress') s.onProgress++
+    else if (it.status === 'Belum Mulai') s.belumMulai++
+    if (it.status !== 'Selesai' && isOverdue(it.deadline)) s.terlambat++
+  })
+  var cards = [
+    { label: 'Total Tindak Lanjut', value: s.total, cls: 'blue' },
+    { label: 'Belum Mulai', value: s.belumMulai, cls: 'gray' },
+    { label: 'On Progress', value: s.onProgress, cls: 'amber' },
+    { label: 'Selesai', value: s.selesai, cls: 'green' },
+    { label: 'Terlambat', value: s.terlambat, cls: 'red' }
+  ]
+  $('stats').innerHTML = cards.map(function (c) {
+    return '<div class="stat ' + c.cls + '"><div class="stat-value">' + c.value + '</div><div class="stat-label">' + c.label + '</div></div>'
+  }).join('')
+}
+
+function applyFilters() {
+  var q = ($('searchInput').value || '').toLowerCase().trim()
+  var st = $('filterStatus').value
+  var pr = $('filterPrioritas').value
+  var rows = STATE.items.filter(function (it) {
+    if (st && it.status !== st) return false
+    if (pr && it.prioritas !== pr) return false
+    if (q) {
+      var hay = ((it.judul || '') + ' ' + (it.pic || '') + ' ' + (it.nama_rapat || '') + ' ' + (it.unit_kerja || '')).toLowerCase()
+      if (hay.indexOf(q) === -1) return false
+    }
+    return true
+  }).sort(function (a, b) {
+    return String(a.deadline).localeCompare(String(b.deadline))
+  })
+  renderRows(rows)
+}
+
+function renderRows(rows) {
+  var body = $('tlBody')
+  var empty = $('emptyState')
+  if (!rows.length) {
+    body.innerHTML = ''
+    empty.classList.remove('hidden')
+    return
+  }
+  empty.classList.add('hidden')
+  body.innerHTML = rows.map(function (it) {
+    var overdue = it.status !== 'Selesai' && isOverdue(it.deadline)
+    var statusHtml = overdue
+      ? '<span class="badge red">Terlambat</span>'
+      : '<span class="badge ' + badgeCls(it.status) + '">' + esc(it.status) + '</span>'
+    var p = Number(it.progress) || 0
+    var doneBtn = it.status === 'Selesai' ? '' : '<button class="btn-icon" onclick="markDone(\'' + it.id + '\')">Selesai</button>'
+    return '<tr>' +
+      '<td><div class="tl-title">' + esc(it.judul) + '</div><div class="tl-sub">' + esc(it.deskripsi || '') + '</div></td>' +
+      '<td><div>' + esc(it.nama_rapat || '-') + '</div><div class="tl-sub">' + fmtDate(it.tanggal_rapat) + '</div></td>' +
+      '<td><div>' + esc(it.pic || '-') + '</div><div class="tl-sub">' + esc(it.unit_kerja || '') + '</div></td>' +
+      '<td class="' + (overdue ? 'overdue' : '') + '">' + fmtDate(it.deadline) + '</td>' +
+      '<td><span class="badge ' + prCls(it.prioritas) + '">' + esc(it.prioritas || '-') + '</span></td>' +
+      '<td>' + statusHtml + '</td>' +
+      '<td><div class="progress-wrap"><div class="progress-fill' + (it.status === 'Selesai' ? ' done' : '') + '" style="width:' + p + '%"></div></div><div class="tl-sub">' + p + '%</div></td>' +
+      '<td class="actions">' + doneBtn +
+        '<button class="btn-icon" onclick="openHist(\'' + it.id + '\')">Riwayat</button>' +
+        '<button class="btn-icon" onclick="openEdit(\'' + it.id + '\')">Edit</button>' +
+        '<button class="btn-icon danger" onclick="deleteItem(\'' + it.id + '\')">Hapus</button>' +
+      '</td>' +
+    '</tr>'
+  }).join('')
+}
+
+/* ============ FORM ============ */
+
+function resetForm() {
+  $('f_id').value = ''
+  $('f_judul').value = ''
+  $('f_nama_rapat').value = ''
+  $('f_tanggal_rapat').value = ''
+  $('f_deskripsi').value = ''
+  $('f_pic').value = ''
+  $('f_unit_kerja').value = ''
+  $('f_deadline').value = ''
+  $('f_catatan').value = ''
+  $('f_progress').value = 0
+  setProgressLabel(0)
+  if (STATE.meta) {
+    $('f_prioritas').value = 'Sedang'
+    $('f_status').value = 'Belum Mulai'
+  }
+}
+
+function setProgressLabel(v) { $('f_progress_val').textContent = v + '%' }
+
+function openAdd() {
+  resetForm()
+  $('modalTitle').textContent = 'Tambah Tindak Lanjut'
+  $('btnSubmit').textContent = 'Simpan'
+  show($('modalOverlay'))
+  $('f_judul').focus()
+}
+
+function openEdit(id) {
+  var it = STATE.items.find(function (x) { return x.id === id })
+  if (!it) return
+  $('f_id').value = it.id
+  $('f_judul').value = it.judul || ''
+  $('f_nama_rapat').value = it.nama_rapat || ''
+  $('f_tanggal_rapat').value = fmtDate(it.tanggal_rapat)
+  $('f_deskripsi').value = it.deskripsi || ''
+  $('f_pic').value = it.pic || ''
+  $('f_unit_kerja').value = it.unit_kerja || ''
+  $('f_deadline').value = fmtDate(it.deadline)
+  $('f_catatan').value = it.catatan || ''
+  $('f_progress').value = it.progress || 0
+  setProgressLabel(it.progress || 0)
+  $('f_prioritas').value = it.prioritas || 'Sedang'
+  $('f_status').value = it.status || 'Belum Mulai'
+  $('modalTitle').textContent = 'Edit Tindak Lanjut'
+  $('btnSubmit').textContent = 'Update'
+  show($('modalOverlay'))
+}
+
+function closeModal() { hide($('modalOverlay')) }
+
+function collectForm() {
+  return {
+    judul: $('f_judul').value.trim(),
+    nama_rapat: $('f_nama_rapat').value.trim(),
+    tanggal_rapat: $('f_tanggal_rapat').value,
+    deskripsi: $('f_deskripsi').value.trim(),
+    pic: $('f_pic').value.trim(),
+    unit_kerja: $('f_unit_kerja').value.trim(),
+    deadline: $('f_deadline').value,
+    prioritas: $('f_prioritas').value,
+    status: $('f_status').value,
+    progress: Number($('f_progress').value) || 0,
+    catatan: $('f_catatan').value.trim()
+  }
+}
+
+function saveForm(e) {
+  e.preventDefault()
+  var id = $('f_id').value
+  var data = collectForm()
+  if (!data.judul || !data.deadline) {
+    toast('Judul dan deadline wajib diisi', 'error')
+    return
+  }
+  if (id) data.id = id
+  var run = google.script.run
+    .withSuccessHandler(function () {
+      closeModal()
+      toast(id ? 'Data berhasil diperbarui' : 'Tindak lanjut berhasil ditambahkan')
+      loadData()
+    })
+    .withFailureHandler(function (err) { toast('Gagal menyimpan: ' + err.message, 'error') })
+  if (id) run.updateTindakLanjut(data)
+  else run.addTindakLanjut(data)
+}
+
+/* ============ ACTIONS ============ */
+
+function deleteItem(id) {
+  if (!confirm('Yakin ingin menghapus tindak lanjut ini?')) return
+  google.script.run
+    .withSuccessHandler(function () { toast('Data dihapus'); loadData() })
+    .withFailureHandler(fail)
+    .deleteTindakLanjut(id)
+}
+
+function markDone(id) {
+  var it = STATE.items.find(function (x) { return x.id === id })
+  if (!it) return
+  var data = {}
+  Object.keys(it).forEach(function (k) { data[k] = it[k] })
+  data.status = 'Selesai'
+  data.progress = 100
+  google.script.run
+    .withSuccessHandler(function () { toast('Ditandai selesai'); loadData() })
+    .withFailureHandler(fail)
+    .updateTindakLanjut(data)
+}
+
+function openHist(id) {
+  google.script.run
+    .withSuccessHandler(function (rows) {
+      var body = $('histBody')
+      if (!rows.length) {
+        body.innerHTML = '<div class="empty">Belum ada aktivitas.</div>'
+      } else {
+        body.innerHTML = rows.map(function (r) {
+          return '<div class="hist-item">' +
+            '<div class="hist-head"><span class="badge ' + aksiCls(r.aksi) + '">' + esc(r.aksi) + '</span><span class="hist-time">' + esc(r.waktu) + '</span></div>' +
+            '<div class="hist-body-text">' + esc(r.keterangan) + '</div>' +
+            '<div class="hist-by">oleh ' + esc(r.oleh) + '</div>' +
+          '</div>'
+        }).join('')
+      }
+      show($('histOverlay'))
+    })
+    .withFailureHandler(fail)
+    .getHistory(id)
+}
+
+function closeHist() { hide($('histOverlay')) }
+
+function exportCsv() {
+  google.script.run
+    .withSuccessHandler(function (csv) {
+      var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
+      var a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'tindak-lanjut-' + new Date().toISOString().slice(0, 10) + '.csv'
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(a.href)
+    })
+    .withFailureHandler(fail)
+    .exportCsv()
+}
+
+/* ============ WIRING ============ */
+
+window.addEventListener('load', onLoad)
+
+document.addEventListener('DOMContentLoaded', function () {
+  $('btnAdd').addEventListener('click', openAdd)
+  $('btnRefresh').addEventListener('click', loadData)
+  $('btnExport').addEventListener('click', exportCsv)
+  $('searchInput').addEventListener('input', applyFilters)
+  $('filterStatus').addEventListener('change', applyFilters)
+  $('filterPrioritas').addEventListener('change', applyFilters)
+  $('f_progress').addEventListener('input', function () { setProgressLabel(this.value) })
+  $('modalOverlay').addEventListener('click', function (e) { if (e.target === this) closeModal() })
+  $('histOverlay').addEventListener('click', function (e) { if (e.target === this) closeHist() })
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeModal(); closeHist() } })
+})
+</script>

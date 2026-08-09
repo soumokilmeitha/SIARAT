@@ -1,0 +1,314 @@
+<script>
+/* =====================================================================
+ * SIARAT - Frontend Framework (Part 1: helpers, auth, navigation)
+ * ===================================================================== */
+
+var DATA = null                 /* { schema, master, user } */
+var STATE = { token: null, rows: {} }
+var SCHEMA = {}
+var MAP = {}
+var LABEL_FIELD = { jenis: 'nama', opd: 'nama', komisi: 'nama', anggota: 'nama', status: 'nama', user: 'nama', role: 'label', agenda: 'judul', notulen: 'nomor_rapat', hasil: 'rekomendasi' }
+var VALUE_FIELD = { role: 'nama', status: 'nama' }
+var STATUS_COLOR = {}
+
+function $(id) { return document.getElementById(id) }
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  })
+}
+
+function toast(msg, type) {
+  var t = $('toast')
+  t.textContent = msg
+  t.className = 'toast show ' + (type || 'success')
+  setTimeout(function () { t.className = 'toast hidden' }, 3000)
+}
+
+function show(el) { el.classList.remove('hidden') }
+function hide(el) { el.classList.add('hidden') }
+
+function fmtDate(s) {
+  if (!s) return '-'
+  return String(s).slice(0, 10)
+}
+
+function daysLeft(d) {
+  if (!d) return null
+  var m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return null
+  var today = new Date(); today.setHours(0, 0, 0, 0)
+  return Math.round((new Date(+m[1], +m[2] - 1, +m[3]).getTime() - today.getTime()) / 86400000)
+}
+
+function isOverdue(d) {
+  var n = daysLeft(d)
+  return n !== null && n < 0
+}
+
+/* ---------- API WRAPPER ---------- */
+
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1)
+  return new Promise(function (resolve, reject) {
+    var run = google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(function (err) {
+        toast(err && err.message ? err.message : String(err), 'error')
+        reject(err)
+      })
+    var noToken = (fn === 'login' || fn === 'logout')
+    run[fn].apply(run, noToken ? args : [STATE.token].concat(args))
+  })
+}
+
+/* ---------- AUTH FLOW ---------- */
+
+function onAuth() {
+  var token = localStorage.getItem('siarat_token')
+  if (!token) { showLogin(); return }
+  STATE.token = token
+  call('initData').then(function (d) {
+    DATA = d
+    SCHEMA = d.schema || {}
+    STATE.user = d.user
+    buildMaps()
+    showApp()
+  }).catch(function () {
+    STATE.token = null
+    localStorage.removeItem('siarat_token')
+    showLogin()
+  })
+}
+
+function showLogin() {
+  hide($('appView'))
+  show($('loginView'))
+  setTimeout(function () { $('loginUser').focus() }, 100)
+}
+
+function showApp() {
+  hide($('loginView'))
+  show($('appView'))
+  $('userName').textContent = DATA.user.nama || DATA.user.username
+  $('userRole').textContent = roleLabel(DATA.user.role)
+  $('userAvatar').textContent = (DATA.user.nama || 'A').charAt(0).toUpperCase()
+  renderSidebar()
+  if (location.hash && location.hash.length > 2) handleRoute()
+  else go('dashboard')
+}
+
+function roleLabel(r) {
+  var rl = (DATA.master.role || []).filter(function (x) { return x.nama === r })[0]
+  return rl ? rl.label : r
+}
+
+function buildMaps() {
+  MAP = {}
+  STATUS_COLOR = {}
+  for (var k in DATA.master) {
+    var lf = LABEL_FIELD[k] || 'nama'
+    MAP[k] = {}
+    ;(DATA.master[k] || []).forEach(function (o) {
+      var val = VALUE_FIELD[k] ? o[VALUE_FIELD[k]] : o.id
+      MAP[k][val] = o[lf]
+      if (k === 'status' && o.warna) STATUS_COLOR[o.id] = o.warna
+    })
+  }
+}
+
+function mapLabel(mapKey, id) {
+  if (id === undefined || id === null || id === '') return '-'
+  return (MAP[mapKey] && MAP[mapKey][id]) ? MAP[mapKey][id] : ('#' + String(id).slice(0, 6))
+}
+
+function mapLabelMulti(mapKey, ids) {
+  if (ids === undefined || ids === null || ids === '') return '-'
+  var arr = String(ids).split(',').map(function (s) { return s.trim() }).filter(function (s) { return s })
+  if (!arr.length) return '-'
+  return arr.map(function (id) {
+    return (MAP[mapKey] && MAP[mapKey][id]) ? MAP[mapKey][id] : ('#' + String(id).slice(0, 6))
+  }).join(', ')
+}
+
+function canWrite(entity) {
+  var cfg = SCHEMA[entity]
+  if (!cfg) return false
+  if (DATA.user.role === 'admin') return true
+  return (cfg.write || []).indexOf(DATA.user.role) !== -1
+}
+
+function isAdmin() { return DATA.user.role === 'admin' }
+function isOPD() { return DATA.user.role === 'opd' }
+
+/* ---------- NAVIGATION ---------- */
+
+var MENU = [
+  { title: 'Menu Utama', items: [
+    { icon: '🏠', label: 'Dashboard', route: 'dashboard', roles: ['admin', 'pimpinan', 'komisi', 'opd'] }
+  ] },
+  { title: 'Menu Rapat', items: [
+    { icon: '📅', label: 'Agenda Rapat', route: 'agenda', roles: ['admin', 'komisi', 'pimpinan'] },
+    { icon: '🗓️', label: 'Jadwal Rapat', route: 'agenda', roles: ['admin', 'komisi', 'pimpinan', 'opd'] }
+  ] },
+  { title: 'Menu Notulen', items: [
+    { icon: '📝', label: 'Daftar Notulen', route: 'notulen', roles: ['admin', 'komisi'] },
+    { icon: '📄', label: 'Generate PDF', route: 'generate_pdf', roles: ['admin', 'komisi'] }
+  ] },
+  { title: 'Menu Hasil Rapat', items: [
+    { icon: '📌', label: 'Hasil Rapat / Rekomendasi', route: 'hasil_rapat', roles: ['admin', 'komisi', 'pimpinan', 'opd'] }
+  ] },
+  { title: 'Menu Monitoring', items: [
+    { icon: '📈', label: 'Monitoring Tindak Lanjut', route: 'monitoring', roles: ['admin', 'komisi', 'pimpinan', 'opd'] },
+    { icon: '📤', label: 'Upload Bukti', route: 'upload_bukti', roles: ['admin', 'komisi', 'opd'] },
+    { icon: '🕘', label: 'Riwayat & Jejak Digital', route: 'riwayat', roles: ['admin', 'komisi', 'pimpinan'] }
+  ] },
+  { title: 'Menu Arsip', items: [
+    { icon: '🗂️', label: 'Arsip Digital', route: 'arsip', roles: ['admin', 'komisi', 'pimpinan'] }
+  ] },
+  { title: 'Menu Laporan', items: [
+    { icon: '📊', label: 'Laporan', route: 'laporan', roles: ['admin', 'komisi', 'pimpinan'] }
+  ] },
+  { title: 'Menu Master Data', items: [
+    { icon: '🏢', label: 'Data OPD', route: 'opd', roles: ['admin'] },
+    { icon: '🏛️', label: 'Komisi', route: 'komisi', roles: ['admin'] },
+    { icon: '📋', label: 'Jenis Rapat', route: 'jenis', roles: ['admin'] },
+    { icon: '👥', label: 'Anggota DPRD', route: 'anggota', roles: ['admin'] },
+    { icon: '📌', label: 'Status Monitoring', route: 'status', roles: ['admin'] },
+    { icon: '👤', label: 'Pengguna', route: 'user', roles: ['admin'] }
+  ] },
+  { title: 'Menu Pengaturan', items: [
+    { icon: '👤', label: 'Profil', route: 'profil', roles: ['admin', 'pimpinan', 'komisi', 'opd'] },
+    { icon: '🔗', label: 'Integrasi Google', route: 'integrasi', roles: ['admin'] },
+    { icon: '📄', label: 'Template Dokumen', route: 'integrasi', roles: ['admin'] },
+    { icon: '⚙️', label: 'Pengaturan Sistem', route: 'pengaturan', roles: ['admin'] },
+    { icon: '💾', label: 'Backup Data', route: 'pengaturan/backup', roles: ['admin'] },
+    { icon: '📋', label: 'Log Aktivitas', route: 'log', roles: ['admin'] }
+  ] }
+]
+
+var ROUTES = {
+  dashboard: { title: 'Dashboard', fn: 'renderDashboard' },
+  kalender: { title: 'Kalender Rapat', fn: 'renderKalender' },
+  generate_pdf: { title: 'Generate PDF Notulen', fn: 'renderGeneratePDF' },
+  monitoring: { title: 'Monitoring Tindak Lanjut', fn: 'renderMonitoring' },
+  upload_bukti: { title: 'Upload Bukti', fn: 'renderUploadBukti' },
+  riwayat: { title: 'Riwayat & Jejak Digital', fn: 'renderRiwayat' },
+  laporan: { title: 'Laporan', fn: 'renderLaporan' },
+  profil: { title: 'Profil Pengguna', fn: 'renderProfil' },
+  log: { title: 'Log Aktivitas', fn: 'renderLog' },
+  pengaturan: { title: 'Pengaturan', fn: 'renderPengaturan' },
+  integrasi: { title: 'Integrasi Google', fn: 'renderIntegrasi' }
+}
+
+function renderSidebar() {
+  var role = DATA.user.role
+  var html = ''
+  MENU.forEach(function (g) {
+    var items = g.items.filter(function (i) { return i.roles.indexOf(role) !== -1 })
+    if (!items.length) return
+    html += '<div class="menu-group"><div class="menu-group-title">' + esc(g.title) + '</div>'
+    items.forEach(function (i) {
+      var active = currentRouteIs(i.route)
+      html += '<button class="menu-item' + (active ? ' active' : '') + '" onclick="go(\'' + esc(i.route) + '\')">' +
+        '<span class="mi-icon">' + i.icon + '</span><span>' + esc(i.label) + '</span></button>'
+    })
+    html += '</div>'
+  })
+  $('menuNav').innerHTML = html
+}
+
+function currentRouteIs(route) {
+  var cur = (location.hash || '#/dashboard').replace(/^#\/?/, '')
+  try { cur = decodeURIComponent(cur) } catch (e) {}
+  if (cur === route) return true
+  if (route === 'monitoring' && cur === 'monitoring') return true
+  if (route.indexOf('dokumen/') === 0 && cur.indexOf('dokumen/') === 0) return true
+  if (route.indexOf('laporan/') === 0 && cur.indexOf('laporan/') === 0) return true
+  if (route.indexOf('pengaturan/') === 0 && cur.indexOf('pengaturan/') === 0) return true
+  if (route === 'user/admin' && cur.indexOf('user') === 0) return true
+  return false
+}
+
+function go(route) {
+  var r = '#' + (route.indexOf('/') === 0 ? route : '/' + route)
+  if (location.hash === r) { handleRoute(); return }
+  location.hash = r
+}
+
+function handleRoute() {
+  var raw = (location.hash || '#/dashboard').replace(/^#\/?/, '')
+  var parts = raw.split('/').map(function (s) { try { return decodeURIComponent(s) } catch (e) { return s } })
+  var key = parts[0]
+
+  if (key === 'user') {
+    var r = parts[1] || ''
+    setTitle('Pengguna' + (r ? ' - ' + roleLabel(r) : ''), raw)
+    renderGenericList('user', { preset: r ? { role: r } : null })
+    return
+  }
+  var rt = ROUTES[key]
+  if (rt) {
+    setTitle(rt.title, raw)
+    var fn = window[rt.fn]
+    if (fn) fn(parts[1] || '')
+    else renderPlaceholder(rt.title)
+    return
+  }
+  if (SCHEMA[key]) {
+    setTitle((SCHEMA[key].label || key), raw)
+    renderGenericList(key, {})
+    return
+  }
+  setTitle('Halaman tidak ditemukan', raw)
+  $('content').innerHTML = '<div class="card empty">Halaman tidak ditemukan.</div>'
+}
+
+function setTitle(title, raw) {
+  $('pageTitle').textContent = title
+  $('pageBreadcrumb').textContent = 'SIARAT / ' + title
+  document.title = title + ' - SIARAT'
+  if (window.innerWidth <= 900) $('sidebar').classList.remove('open')
+}
+
+function renderPlaceholder(title) {
+  $('content').innerHTML = '<div class="card empty">Modul <b>' + esc(title) + '</b> sedang disusun pada tahap berikutnya.</div>'
+}
+
+/* ---------- WIRING ---------- */
+
+document.addEventListener('DOMContentLoaded', function () {
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault()
+    var btn = $('loginBtn')
+    btn.disabled = true
+    btn.textContent = 'Masuk...'
+    call('login', $('loginUser').value.trim(), $('loginPass').value)
+      .then(function (res) {
+        localStorage.setItem('siarat_token', res.token)
+        STATE.token = res.token
+        onAuth()
+      })
+      .catch(function () {})
+      .finally(function () {
+        btn.disabled = false
+        btn.textContent = 'Masuk'
+        $('loginPass').value = ''
+      })
+  })
+  $('btnLogout').addEventListener('click', function () {
+    call('logout').catch(function () {}).then(function () {
+      localStorage.removeItem('siarat_token')
+      STATE.token = null
+      location.hash = ''
+      onAuth()
+    })
+  })
+  $('btnMenuToggle').addEventListener('click', function () { $('sidebar').classList.toggle('open') })
+  $('btnGlobalRefresh').addEventListener('click', function () { handleRoute() })
+  window.addEventListener('hashchange', handleRoute)
+})
+
+window.addEventListener('load', onAuth)
+</script>

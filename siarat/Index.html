@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <?!= include('Style') ?>
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <div id="loginView" class="login-view hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo">SIARAT</div>
+        <h1>Sistem Informasi Arsip &amp; Monitoring Rapat</h1>
+        <p id="loginInstitusi" class="muted">DPRD</p>
+      </div>
+      <form id="loginForm">
+        <label>Username
+          <input type="text" id="loginUser" autocomplete="username" placeholder="admin" required>
+        </label>
+        <label>Password
+          <input type="password" id="loginPass" autocomplete="current-password" placeholder="••••••••" required>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Masuk</button>
+        <p class="login-hint muted">Default: admin / admin123</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="appView" class="hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-logo">SIARAT</div>
+        <div>
+          <div class="sidebar-title">SIARAT</div>
+          <div class="sidebar-sub" id="sidebarSub">Monitoring Rapat</div>
+        </div>
+      </div>
+      <nav id="menuNav" class="menu-nav"></nav>
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <div class="avatar" id="userAvatar">A</div>
+          <div>
+            <div id="userName" class="user-name">User</div>
+            <div id="userRole" class="user-role">role</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-block" id="btnLogout">Keluar</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button id="btnMenuToggle" class="icon-btn" title="Menu">&equiv;</button>
+        <div class="topbar-title-wrap">
+          <h2 id="pageTitle">Dashboard</h2>
+          <span id="pageBreadcrumb" class="muted"></span>
+        </div>
+        <button class="icon-btn" id="btnGlobalRefresh" title="Refresh">&orarr;</button>
+      </header>
+      <main id="content" class="content"></main>
+    </div>
+  </div>
+
+  <!-- ============ MODAL ============ -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Form</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ============ PRINT SHEET (untuk Export PDF) ============ -->
+  <div id="printArea" class="print-area"></div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <?!= include('Script') ?>
+  <?!= include('Core') ?>
+  <?!= include('Pages') ?>
+</body>
+</html>

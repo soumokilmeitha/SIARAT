@@ -9,11 +9,6 @@ export interface GoogleTemplateOption {
 
 export const GOOGLE_TEMPLATES: GoogleTemplateOption[] = [
   {
-    key: APP_SETTING_KEYS.DOCS_TEMPLATE,
-    label: 'Undangan Rapat',
-    description: 'Template Google Docs untuk undangan rapat',
-  },
-  {
     key: APP_SETTING_KEYS.DOCS_TEMPLATE_NOTULEN,
     label: 'Notulen Rapat',
     description: 'Template Google Docs untuk notulen/berita acara rapat',

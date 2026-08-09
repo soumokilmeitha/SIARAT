@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <?!= include('Style') ?>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">TL</div>
+      <div>
+        <h1>Monitoring Tindak Lanjut Rapat</h1>
+        <p id="userInfo" class="muted">Memuat...</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnExport" class="btn btn-outline">Export CSV</button>
+      <button id="btnRefresh" class="btn btn-outline">Refresh</button>
+      <button id="btnAdd" class="btn btn-primary">+ Tambah Tindak Lanjut</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="stats" class="stats"></section>
+
+    <section class="filters">
+      <input id="searchInput" type="search" placeholder="Cari judul, PIC, rapat, unit kerja...">
+      <select id="filterStatus"><option value="">Semua Status</option></select>
+      <select id="filterPrioritas"><option value="">Semua Prioritas</option></select>
+    </section>
+
+    <section class="table-wrap">
+      <table id="tlTable">
+        <thead>
+          <tr>
+            <th>Judul Tindak Lanjut</th>
+            <th>Rapat</th>
+            <th>PIC</th>
+            <th>Deadline</th>
+            <th>Prioritas</th>
+            <th>Status</th>
+            <th>Progress</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tlBody">
+          <tr><td colspan="8" class="muted">Memuat...</td></tr>
+        </tbody>
+      </table>
+      <div id="emptyState" class="empty hidden">Belum ada data tindak lanjut.</div>
+    </section>
+  </main>
+
+  <!-- Modal Form -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Tambah Tindak Lanjut</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="tlForm" onsubmit="saveForm(event)">
+        <input type="hidden" id="f_id">
+        <div class="form-grid">
+          <label>Judul Tindak Lanjut <span class="req">*</span>
+            <input type="text" id="f_judul" required placeholder="Contoh: Revisi SK pembentukan tim">
+          </label>
+          <label>Nama Rapat
+            <input type="text" id="f_nama_rapat" placeholder="Contoh: Rapat Koordinasi Bappeda">
+          </label>
+          <label>Tanggal Rapat
+            <input type="date" id="f_tanggal_rapat">
+          </label>
+          <label>Deskripsi
+            <textarea id="f_deskripsi" rows="2" placeholder="Penjelasan singkat"></textarea>
+          </label>
+          <label>PIC (Penanggung Jawab)
+            <input type="text" id="f_pic" placeholder="Nama / jabatan / OPD">
+          </label>
+          <label>Unit Kerja
+            <input type="text" id="f_unit_kerja" placeholder="Contoh: Dinas PU">
+          </label>
+          <label>Deadline <span class="req">*</span>
+            <input type="date" id="f_deadline" required>
+          </label>
+          <div class="row">
+            <label>Prioritas
+              <select id="f_prioritas"></select>
+            </label>
+            <label>Status
+              <select id="f_status"></select>
+            </label>
+          </div>
+          <label class="full">Progress
+            <div class="progress-input">
+              <input type="range" id="f_progress" min="0" max="100" value="0">
+              <span id="f_progress_val">0%</span>
+            </div>
+          </label>
+          <label class="full">Catatan
+            <textarea id="f_catatan" rows="2" placeholder="Catatan perkembangan / kendala"></textarea>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" onclick="closeModal()">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmit">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Riwayat -->
+  <div id="histOverlay" class="modal-overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Riwayat Aktivitas</h2>
+        <button class="modal-close" onclick="closeHist()">&times;</button>
+      </div>
+      <div id="histBody" class="hist-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <?!= include('Script') ?>
+</body>
+</html>

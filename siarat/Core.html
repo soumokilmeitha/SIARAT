@@ -1,0 +1,420 @@
+<script>
+/* =====================================================================
+ * SIARAT - Generic CRUD Engine (Part 2)
+ * ===================================================================== */
+
+var PAGE_FILTER = {}
+
+/* ---------- OPTIONS & CELL RENDERING ---------- */
+
+function buildOptions(optsKey, currentVal, staticArr, allowEmpty) {
+  var html = ''
+  if (allowEmpty) html += '<option value="">-- Pilih --</option>'
+  if (staticArr) {
+    staticArr.forEach(function (v) {
+      html += '<option value="' + esc(v) + '"' + (currentVal === v ? ' selected' : '') + '>' + esc(v) + '</option>'
+    })
+  } else if (optsKey) {
+    var arr = DATA.master[optsKey] || []
+    var lf = LABEL_FIELD[optsKey] || 'nama'
+    var vf = VALUE_FIELD[optsKey] || 'id'
+    arr.forEach(function (o) {
+      var val = o[vf]
+      var sel = (currentVal !== undefined && currentVal !== null && String(currentVal) === String(val)) ? ' selected' : ''
+      html += '<option value="' + esc(val) + '"' + sel + '>' + esc(o[lf]) + '</option>'
+    })
+  }
+  return html
+}
+
+function buildMultiCheckbox(optsKey, currentVal) {
+  var arr = DATA.master[optsKey] || []
+  var lf = LABEL_FIELD[optsKey] || 'nama'
+  var vf = VALUE_FIELD[optsKey] || 'id'
+  var selected = {}
+  if (currentVal) {
+    String(currentVal).split(',').forEach(function (s) { if (s) selected[String(s).trim()] = true })
+  }
+  var html = '<div class="multi-box">'
+  arr.forEach(function (o) {
+    var val = o[vf]
+    var checked = selected[String(val)] ? ' checked' : ''
+    html += '<label class="multi-item"><input type="checkbox" value="' + esc(val) + '"' + checked + '>' + esc(o[lf]) + '</label>'
+  })
+  html += '</div>'
+  return html
+}
+
+function opdIdsContain(cellVal, opdId) {
+  if (!cellVal) return false
+  return String(cellVal).split(',').map(function (s) { return String(s).trim() }).indexOf(String(opdId)) !== -1
+}
+
+function statusBadge(status, key) {
+  var color = STATUS_COLOR[status] || null
+  if (color) {
+    return '<span class="badge" style="background:' + color + '22;color:' + color + '">' + esc(status) + '</span>'
+  }
+  var cls = 'gray'
+  if (status === 'Selesai' || String(status) === 'true') cls = 'green'
+  else if (status === 'Terlambat' || String(status) === 'false') cls = 'red'
+  else if (status === 'On Progress' || status === 'Dijadwalkan' || status === 'Berlangsung') cls = 'amber'
+  else if (status === 'Tinggi') cls = 'red'
+  else if (status === 'Sedang') cls = 'amber'
+  return '<span class="badge ' + cls + '">' + esc(status || '-') + '</span>'
+}
+
+function priorBadge(p) {
+  var cls = p === 'Tinggi' ? 'red' : (p === 'Sedang' ? 'amber' : 'gray')
+  return '<span class="badge ' + cls + '">' + esc(p || '-') + '</span>'
+}
+
+function progressHtml(p, done) {
+  p = Number(p) || 0
+  var cls = done ? ' done' : (p >= 100 ? ' done' : '')
+  return '<div style="display:flex;align-items:center;gap:6px"><div class="progress-wrap"><div class="progress-fill' + cls + '" style="width:' + p + '%"></div></div><span style="font-size:12px;color:#64748b">' + p + '%</span></div>'
+}
+
+function cellValue(col, row) {
+  var v = row[col.key]
+  if (col.key === 'progress') return progressHtml(v, row.status === 'Selesai')
+  if (col.key === 'aktif') return statusBadge(String(v))
+  if (col.key === 'status') {
+    if (row.deadline && String(col.key) === 'status') {
+      var isTL = !!(row.judul && row.deadline)
+      if (isTL && v !== 'Selesai' && isOverdue(row.deadline)) return '<span class="badge red">Terlambat</span>'
+    }
+    return statusBadge(v)
+  }
+  if (col.key === 'prioritas') return priorBadge(v)
+  if (col.url) {
+    if (v && /^https?:/i.test(v)) return '<a href="' + esc(v) + '" target="_blank" rel="noopener">Buka link</a>'
+    return v ? esc(v) : '-'
+  }
+  if (col.map) return esc(mapLabelMulti(col.map, v))
+  if (col.key === 'tipe') return '<span class="badge blue">' + esc(v || '-') + '</span>'
+  var s = String(v == null ? '' : v)
+  if (s.length > 70) return '<div class="cell-sub" title="' + esc(s) + '">' + esc(s.slice(0, 70)) + '...</div>'
+  return esc(v == null || v === '' ? '-' : v)
+}
+
+/* ---------- GENERIC LIST PAGE ---------- */
+
+function renderGenericList(entity, opts) {
+  opts = opts || {}
+  PAGE_FILTER[entity] = { q: '', extra: {} }
+  var cfg = SCHEMA[entity]
+  var write = canWrite(entity)
+
+  var selectFilters = ''
+  cfg.listView.forEach(function (col) {
+    if (!col.map) return
+    if (['opd', 'status', 'jenis', 'komisi', 'role'].indexOf(col.map) === -1) return
+    var arr = DATA.master[col.map] || []
+    if (!arr.length) return
+    var lf = LABEL_FIELD[col.map] || 'nama'
+    var vf = VALUE_FIELD[col.map] || 'id'
+    var optsHtml = '<option value="">Semua</option>'
+    arr.forEach(function (o) {
+      optsHtml += '<option value="' + esc(o[vf]) + '">' + esc(o[lf]) + '</option>'
+    })
+    selectFilters += '<select id="flt_' + entity + '_' + col.map + '" data-map="' + col.map + '" data-field="' + col.key + '" data-multi="' + (col.multi ? '1' : '0') + '" onchange="applyPageFilter(\'' + entity + '\')">' + optsHtml + '</select>'
+  })
+
+  var html = '<div class="page-head"><h2>' + esc(cfg.label) + '</h2></div>'
+  html += '<div class="toolbar">' +
+    '<input type="search" class="search" id="q_' + entity + '" placeholder="Cari..." oninput="applyPageFilter(\'' + entity + '\')">' +
+    selectFilters +
+    (write ? '<button class="btn btn-primary" onclick="openForm(\'' + entity + '\')">+ Tambah</button>' : '') +
+    '</div>'
+  html += '<div id="list_' + entity + '" class="table-wrap"><div class="empty">Memuat...</div></div>'
+  $('content').innerHTML = html
+
+  return loadRows(entity, opts)
+}
+
+function loadRows(entity, opts) {
+  return call('list', entity).then(function (rows) {
+    STATE.rows[entity] = rows || []
+    if (opts && opts.preset) PAGE_FILTER[entity].extra = opts.preset
+    applyPresetFilter(entity, opts)
+    renderRows(entity)
+  })
+}
+
+function applyPresetFilter(entity, opts) {
+  if (!opts || !opts.preset) return
+  for (var k in opts.preset) {
+    PAGE_FILTER[entity].extra[k] = { v: opts.preset[k], multi: false }
+  }
+}
+
+function applyPageFilter(entity) {
+  PAGE_FILTER[entity].q = ($('q_' + entity).value || '').toLowerCase().trim()
+  var sel = document.querySelectorAll('#content select[id^="flt_' + entity + '_"]')
+  var extra = {}
+  for (var i = 0; i < sel.length; i++) {
+    var fld = sel[i].getAttribute('data-field')
+    var multi = sel[i].getAttribute('data-multi') === '1'
+    var v = sel[i].value
+    if (fld && v) extra[fld] = { v: v, multi: multi }
+  }
+  PAGE_FILTER[entity].extra = extra
+  renderRows(entity)
+}
+
+function renderRows(entity) {
+  var cfg = SCHEMA[entity]
+  var rows = STATE.rows[entity] || []
+  var f = PAGE_FILTER[entity]
+
+  rows = rows.filter(function (r) {
+    for (var k in f.extra) {
+      var fv = f.extra[k]
+      if (fv && fv.multi) {
+        if (!opdIdsContain(r[k], fv.v)) return false
+      } else if (fv && fv.v && String(r[k]) !== String(fv.v)) return false
+    }
+    if (f.q) {
+      var hay = Object.keys(r).map(function (k) { return String(r[k] == null ? '' : r[k]) }).join(' ').toLowerCase()
+      if (hay.indexOf(f.q) === -1) return false
+    }
+    return true
+  })
+  var wrap = $('list_' + entity)
+  if (!wrap) return
+
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="empty">Tidak ada data.</div>'
+    return
+  }
+
+  var head = '<tr>' + cfg.listView.map(function (c) {
+    return '<th>' + esc(c.label) + '</th>'
+  }).join('') + '<th>Aksi</th></tr>'
+
+  var body = rows.map(function (r) {
+    var tds = cfg.listView.map(function (c) {
+      return '<td>' + cellValue(c, r) + '</td>'
+    }).join('')
+    var canEdit = canWrite(entity)
+    var canProgress = canEdit || isOPD()
+    var actions = ''
+    if (entity === 'notulen') {
+      actions += '<button class="btn btn-sm" onclick="openNotulenDetail(\'' + r.id + '\')">Detail</button> '
+      actions += '<button class="btn btn-sm btn-primary" onclick="generatePdf(\'' + r.id + '\')">PDF</button> '
+    } else if (entity === 'tindak_lanjut' && canProgress) {
+      actions += '<button class="btn btn-sm" onclick="openProgressForm(\'' + r.id + '\')">Progress</button> '
+    }
+    if (canEdit) {
+      actions += '<button class="btn btn-sm" onclick="openForm(\'' + entity + '\',\'' + r.id + '\')">Edit</button> ' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteRow(\'' + entity + '\',\'' + r.id + '\')">Hapus</button>'
+    }
+    return '<tr>' + tds + '<td class="actions">' + actions + '</td></tr>'
+  }).join('')
+
+  wrap.innerHTML = '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>'
+}
+
+function deleteRow(entity, id) {
+  if (!confirm('Hapus data ini?')) return
+  call('remove', entity, id).then(function () {
+    toast('Data dihapus')
+    renderRows(entity)
+  })
+}
+
+/* ---------- GENERIC FORM ---------- */
+
+var FORM_TARGET = null
+
+function openForm(entity, id) {
+  FORM_TARGET = { entity: entity, id: id || null }
+  var cfg = SCHEMA[entity]
+  var row = null
+  if (id) {
+    row = (STATE.rows[entity] || []).filter(function (r) { return String(r.id) === String(id) })[0] || {}
+  }
+
+  var fields = cfg.form.map(function (fl) {
+    var val = row ? row[fl.key] : ''
+    var cur = row ? row[fl.key] : ''
+    var req = fl.req ? ' <span class="req">*</span>' : ''
+    var reqAttr = fl.req ? ' required' : ''
+    var extraCls = fl.big ? ' big' : ''
+    var html = ''
+
+    if (fl.type === 'hidden') return ''
+    if (fl.type === 'textarea') {
+      html = '<textarea id="fld_' + fl.key + '" rows="' + (fl.big ? 12 : 3) + '"' + reqAttr + '>' + esc(cur) + '</textarea>'
+    } else if (fl.type === 'multiselect') {
+      html = buildMultiCheckbox(fl.optionsKey, cur)
+    } else if (fl.type === 'select') {
+      var staticOpts = fl.options || null
+      var allowEmpty = !!fl.optionalEmpty
+      html = '<select id="fld_' + fl.key + '"' + reqAttr + '>' + buildOptions(fl.optionsKey, cur, staticOpts, allowEmpty) + '</select>'
+    } else {
+      html = '<input type="' + fl.type + '" id="fld_' + fl.key + '" value="' + esc(val) + '"' + reqAttr + '>'
+    }
+
+    var full = fl.big ? ' full' : ''
+    return '<label class="fld' + full + '">' + esc(fl.label || fl.key) + req + html + '</label>'
+  }).join('')
+
+  var title = id ? 'Edit ' + cfg.label : 'Tambah ' + cfg.label
+  var modalHtml = '<div class="form-grid">' + fields + '</div>' +
+    '<div class="btn-actions">' +
+    '<button class="btn" onclick="closeModal()">Batal</button>' +
+    '<button class="btn btn-primary" onclick="saveForm()">Simpan</button>' +
+    '</div>'
+
+  openModal(title, modalHtml, id ? 'lg' : '')
+
+  if (entity === 'agenda' && !id) {
+    var nomorEl = $('fld_nomor_agenda')
+    var jenisEl = $('fld_jenis_id')
+    if (nomorEl && jenisEl) {
+      var gen = function () {
+        if (!jenisEl.value) return
+        call('nextAgendaNumber', jenisEl.value).then(function (res) { if (res) nomorEl.value = res })
+      }
+      gen()
+      jenisEl.addEventListener('change', gen)
+    }
+  }
+
+  if (entity === 'rapat' && !id) {
+    var nomorEl = $('fld_nomor_rapat')
+    var jenisEl = $('fld_jenis_id')
+    if (nomorEl && jenisEl) {
+      var gen = function () {
+        if (!jenisEl.value) return
+        call('nextRapatNumber', jenisEl.value).then(function (res) {
+          nomorEl.value = res || nomorEl.value
+        })
+      }
+      gen()
+      jenisEl.addEventListener('change', gen)
+    }
+  }
+}
+
+function collectForm(entity) {
+  var cfg = SCHEMA[entity]
+  var out = {}
+  cfg.form.forEach(function (fl) {
+    if (fl.type === 'hidden') return
+    if (fl.type === 'multiselect') {
+      var box = $('fld_' + fl.key)
+      if (box) {
+        out[fl.key] = Array.prototype.slice.call(box.querySelectorAll('input[type=checkbox]:checked'))
+          .map(function (c) { return c.value }).join(',')
+      }
+      return
+    }
+    var el = $('fld_' + fl.key)
+    if (!el) return
+    if (fl.type === 'select') out[fl.key] = el.value
+    else if (fl.type === 'number') out[fl.key] = Number(el.value) || 0
+    else if (fl.type === 'password') out[fl.key] = el.value
+    else out[fl.key] = el.value
+  })
+  return out
+}
+
+function saveForm() {
+  if (!FORM_TARGET) return
+  var entity = FORM_TARGET.entity
+  var payload = collectForm(entity)
+  if (FORM_TARGET.id) payload.id = FORM_TARGET.id
+
+  if (entity === 'user') {
+    var isNewUser = !FORM_TARGET.id
+    if (isNewUser && !payload.password) { toast('Password wajib diisi untuk user baru', 'error'); return }
+    if (payload.role === 'opd' && !payload.opd_id) { toast('OPD wajib dipilih untuk role OPD', 'error'); return }
+  }
+
+  call('save', entity, payload).then(function () {
+    toast(FORM_TARGET.id ? 'Data diperbarui' : 'Data disimpan')
+    closeModal()
+    loadRows(entity, {})
+  })
+}
+
+/* ---------- PROGRESS QUICK FORM (tindak lanjut) ---------- */
+
+var PROG_TARGET = null
+
+function openProgressForm(tlId) {
+  var row = (STATE.rows['tindak_lanjut'] || []).concat(window.MON_ROWS || [])
+    .filter(function (r) { return String(r.id) === String(tlId) })[0]
+  if (!row) return
+  PROG_TARGET = row
+  var today = new Date().toISOString().slice(0, 10)
+
+  var related = String(row.opd_ids || '').split(',').map(function (s) { return String(s).trim() }).filter(function (s) { return s })
+  var defaultOpd = related[0] || ''
+  if (isOPD() && DATA.user.opd_id) defaultOpd = String(DATA.user.opd_id)
+  var opdOpts = ''
+  ;(related.length ? DATA.master.opd.filter(function (o) { return related.indexOf(String(o.id)) !== -1 }) : DATA.master.opd)
+    .forEach(function (o) {
+      var sel = String(o.id) === String(defaultOpd) ? ' selected' : ''
+      opdOpts += '<option value="' + esc(o.id) + '"' + sel + '>' + esc(o.nama) + '</option>'
+    })
+
+  var html = '<div class="kv">' +
+    '<dt>Judul</dt><dd>' + esc(row.judul) + '</dd>' +
+    '<dt>Rapat</dt><dd>' + esc(mapLabel('rapat', row.rapat_id)) + '</dd>' +
+    '<dt>Deadline</dt><dd>' + esc(fmtDate(row.deadline)) + '</dd>' +
+    '<dt>Progress Saat Ini</dt><dd>' + esc(row.progress || 0) + '% (' + esc(row.status || '-') + ')</dd>' +
+    '</div>' +
+    '<div class="form-grid">' +
+    '<label class="fld full">Progress Baru (%)<input type="number" id="pr_persen" min="0" max="100" value="' + esc(row.progress || 0) + '"></label>' +
+    '<label class="fld full">Status<select id="pr_status">' + buildOptions('status', row.status, null, true) + '</select></label>' +
+    '<label class="fld">Tanggal Update<input type="date" id="pr_tanggal" value="' + today + '"></label>' +
+    '<label class="fld">OPD<select id="pr_opd">' + opdOpts + '</select></label>' +
+    '<label class="fld full">Keterangan / Catatan<textarea id="pr_keterangan" rows="3"></textarea></label>' +
+    '<label class="fld full">Link Bukti (Google Drive / foto)<input type="text" id="pr_bukti" placeholder="https://..."></label>' +
+    '</div>' +
+    '<div class="btn-actions">' +
+    '<button class="btn" onclick="closeModal()">Batal</button>' +
+    '<button class="btn btn-primary" onclick="saveProgress()">Simpan Progress</button>' +
+    '</div>'
+
+  openModal('Update Progress Tindak Lanjut', html, 'lg')
+}
+
+function saveProgress() {
+  if (!PROG_TARGET) return
+  var payload = {
+    id: PROG_TARGET.id,
+    persen: Number($('pr_persen').value) || 0,
+    status: $('pr_status').value,
+    tanggal: $('pr_tanggal').value,
+    opd_id: $('pr_opd').value,
+    keterangan: $('pr_keterangan').value.trim(),
+    bukti_url: $('pr_bukti').value.trim()
+  }
+  call('updateTLProgress', payload).then(function () {
+    toast('Progress diperbarui')
+    closeModal()
+    handleRoute()
+  })
+}
+
+/* ---------- MODAL ---------- */
+
+function openModal(title, bodyHtml, size) {
+  $('modalTitle').textContent = title
+  $('modalBody').innerHTML = bodyHtml
+  var m = $('modalOverlay').querySelector('.modal')
+  m.className = 'modal' + (size ? ' ' + size : '')
+  show($('modalOverlay'))
+}
+
+function closeModal() {
+  hide($('modalOverlay'))
+  FORM_TARGET = null
+  PROG_TARGET = null
+}
+</script>

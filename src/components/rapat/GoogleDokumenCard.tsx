@@ -139,11 +139,7 @@ export function GoogleDokumenCard({ rapatId, driveFolderId }: GoogleDokumenCardP
 
             <PermissionGate permission="manage_rapat">
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => handleGenerate('undangan', 'Undangan')} disabled={busy !== null}>
-                  {busy === 'gen-undangan' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                  Buat Undangan
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => handleGenerate('notulen', 'Notulen')} disabled={busy !== null}>
+                <Button size="sm" onClick={() => handleGenerate('notulen', 'Notulen')} disabled={busy !== null}>
                   {busy === 'gen-notulen' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   Buat Notulen
                 </Button>
